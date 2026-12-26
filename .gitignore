@@ -1,0 +1,10 @@
+# Server secrets & live user data — NEVER commit!
+.server-data/oauth.json
+.server-data/sessions.json
+.server-data/sessions.json.tmp
+.server-data/users/
+*.jks
+*.keystore
+*.idsig
+.DS_Store
+Thumbs.db
