@@ -40,6 +40,7 @@ jobs:
             --exclude='.git' \
             --exclude='.github' \
             --exclude='.server-data' \
+            --exclude='__pycache__' \
             --exclude='*.pem' \
             --exclude='*.key' \
             -e "ssh -i ~/.ssh/id_deploy -o BatchMode=yes" \
@@ -58,9 +59,8 @@ jobs:
             rm -rf /tmp/notiva-release
 
             # Hand off port 8765 cleanly from legacy systemd service to Docker container
-            if systemctl list-unit-files | grep -q '^notiva\.service'; then
-              sudo systemctl disable --now notiva.service || true
-            fi
+            sudo systemctl stop notiva.service 2>/dev/null || true
+            sudo systemctl disable notiva.service 2>/dev/null || true
 
             # Match container non-root user UID/GID (10001:10001) on persistent data volume
             sudo chown -R 10001:10001 /opt/notiva/.server-data
