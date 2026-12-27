@@ -1,9 +1,10 @@
 services:
   nginx:
     image: nginx:1.27-alpine
+    container_name: notiva-nginx
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "127.0.0.1:8765:80"
     volumes:
       - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
@@ -13,6 +14,7 @@ services:
   frontend:
     build:
       context: ./frontend
+    container_name: notiva-frontend
     restart: unless-stopped
 
   api:
@@ -20,17 +22,19 @@ services:
       context: ./backend
     restart: unless-stopped
     deploy:
-      replicas: 4
+      replicas: 2
     environment:
       NODE_ENV: production
       PORT: "8765"
       HOST: "0.0.0.0"
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://notiva.trqsh.uz}
-      CORS_ORIGINS: ${CORS_ORIGINS:-https://notiva.trqsh.uz,http://localhost}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://notiva.trqsh.uz,http://localhost:8765,http://localhost:5173}
       DATABASE_URL: postgresql://${POSTGRES_USER:-notiva}:${POSTGRES_PASSWORD:-notiva_prod_change_me}@pgbouncer:6432/${POSTGRES_DB:-notiva}?pgbouncer=true&connection_limit=15
+      DIRECT_DATABASE_URL: postgresql://${POSTGRES_USER:-notiva}:${POSTGRES_PASSWORD:-notiva_prod_change_me}@postgres:5432/${POSTGRES_DB:-notiva}
       REDIS_URL: redis://redis:6379
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_CALLBACK_PATH: ${GOOGLE_CALLBACK_PATH:-/api/auth/google/callback}
       THROTTLE_TTL_MS: "60000"
       THROTTLE_LIMIT: "180"
     depends_on:
@@ -41,6 +45,7 @@ services:
 
   pgbouncer:
     image: edoburu/pgbouncer:v1.23.1-p0
+    container_name: notiva-pgbouncer
     restart: unless-stopped
     environment:
       DB_USER: ${POSTGRES_USER:-notiva}
@@ -51,7 +56,7 @@ services:
       POOL_MODE: transaction
       MAX_CLIENT_CONN: "2000"
       DEFAULT_POOL_SIZE: "50"
-      MIN_POOL_SIZE: "10"
+      MIN_POOL_SIZE: "5"
       RESERVE_POOL_SIZE: "20"
     depends_on:
       postgres:
@@ -59,6 +64,7 @@ services:
 
   postgres:
     image: postgres:16-alpine
+    container_name: notiva-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-notiva}
@@ -69,13 +75,13 @@ services:
       - -c
       - max_connections=200
       - -c
-      - shared_buffers=512MB
+      - shared_buffers=128MB
       - -c
-      - effective_cache_size=1536MB
+      - effective_cache_size=512MB
       - -c
-      - work_mem=8MB
+      - work_mem=4MB
       - -c
-      - wal_buffers=16MB
+      - wal_buffers=8MB
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -86,8 +92,9 @@ services:
 
   redis:
     image: redis:7-alpine
+    container_name: notiva-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     volumes:
       - redis_data:/data
     healthcheck:
@@ -95,6 +102,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: notiva-cloudflared
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - "${CLOUDFLARED_ENV_FILE:-/etc/cloudflared-notiva.env}"
+    command: ["tunnel", "--no-autoupdate", "run"]
 
 volumes:
   pg_data:

@@ -37,7 +37,6 @@ jobs:
           npm run build
 
       - name: Configure SSH client
-        if: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' }}
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -49,7 +48,6 @@ jobs:
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
       - name: Sync project files to Lightsail
-        if: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' }}
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -57,19 +55,19 @@ jobs:
           rsync -az --delete \
             --exclude='.git' \
             --exclude='.github' \
+            --exclude='.server-data' \
+            --exclude='.env' \
             --exclude='node_modules' \
             --exclude='backend/node_modules' \
             --exclude='frontend/node_modules' \
             --exclude='backend/dist' \
             --exclude='frontend/dist' \
-            --exclude='.env' \
             --exclude='*.pem' \
             --exclude='*.key' \
             -e "ssh -i ~/.ssh/id_deploy -o BatchMode=yes" \
             ./ "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/notiva-release/"
 
       - name: Rebuild and restart Notiva stack
-        if: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' }}
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -77,9 +75,14 @@ jobs:
           ssh -i ~/.ssh/id_deploy -o BatchMode=yes "${DEPLOY_USER}@${DEPLOY_HOST}" 'bash -s' <<'ENDSSH'
             set -euo pipefail
             sudo mkdir -p /opt/notiva
-            sudo rsync -a --delete --exclude='.env' /tmp/notiva-release/ /opt/notiva/
+            sudo rsync -a --delete --exclude='.server-data' --exclude='.env' /tmp/notiva-release/ /opt/notiva/
             rm -rf /tmp/notiva-release
             cd /opt/notiva
             sudo docker compose up -d --build
+            sudo docker compose exec -T api sh -c 'DATABASE_URL="$DIRECT_DATABASE_URL" npx prisma db push --skip-generate'
+            curl -fsS http://127.0.0.1:8765/api/health
+            echo ""
+            curl -fsS http://127.0.0.1:8765/api/auth/me
+            echo ""
             sudo docker image prune -f >/dev/null || true
           ENDSSH
