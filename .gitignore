@@ -9,5 +9,10 @@
 *.pem
 *.key
 .env
+.env.local
+node_modules/
+backend/dist/
+backend/coverage/
+frontend/dist/
 .DS_Store
 Thumbs.db
