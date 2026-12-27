@@ -1,10 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { FastifyRequest } from 'fastify';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SessionUser } from './auth.types';
+import { LoginDto, RegisterDto } from './dto/auth.dto';
 
 interface PendingOAuthState {
   redirectUri: string;
@@ -52,6 +58,23 @@ export class AuthService {
     return crypto.createHash('sha256').update(token).digest('hex');
   }
 
+  hashPassword(password: string): string {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+    return `scrypt:${salt}:${derived}`;
+  }
+
+  verifyPassword(password: string, storedHash: string | null | undefined): boolean {
+    if (!storedHash || !storedHash.startsWith('scrypt:')) return false;
+    const parts = storedHash.split(':');
+    if (parts.length !== 3) return false;
+    const [, salt, expectedHex] = parts;
+    const actual = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (actual.length !== expected.length) return false;
+    return crypto.timingSafeEqual(actual, expected);
+  }
+
   extractToken(req: FastifyRequest): string | null {
     const authHeader = req.headers.authorization;
     if (typeof authHeader === 'string' && authHeader.toLowerCase().startsWith('bearer ')) {
@@ -81,6 +104,64 @@ export class AuthService {
   async revokeSession(token: string | null): Promise<void> {
     if (!token) return;
     await this.redis.del(`session:${this.hashToken(token)}`);
+  }
+
+  async registerWithEmail(dto: RegisterDto): Promise<{ sessionUser: SessionUser; token: string }> {
+    const email = dto.email.trim().toLowerCase();
+    const name = dto.name.trim();
+
+    const existing = await this.prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      throw new ConflictException({ error: 'email_already_exists', message: 'An account with this email already exists.' });
+    }
+
+    const passwordHash = this.hashPassword(dto.password);
+    const dbUser = await this.prisma.user.create({
+      data: {
+        email,
+        name,
+        passwordHash,
+        provider: 'email',
+      },
+    });
+
+    const sessionUser: SessionUser = {
+      id: dbUser.id,
+      sub: dbUser.id,
+      email: dbUser.email,
+      name: dbUser.name,
+      picture: dbUser.picture,
+      provider: 'email',
+      verified: true,
+      createdAt: Math.floor(Date.now() / 1000),
+    };
+
+    const token = await this.createSession(sessionUser);
+    this.logger.log(`[Email Register] ${email}`);
+    return { sessionUser, token };
+  }
+
+  async loginWithEmail(dto: LoginDto): Promise<{ sessionUser: SessionUser; token: string }> {
+    const email = dto.email.trim().toLowerCase();
+    const dbUser = await this.prisma.user.findUnique({ where: { email } });
+    if (!dbUser || !this.verifyPassword(dto.password, dbUser.passwordHash)) {
+      throw new UnauthorizedException({ error: 'invalid_credentials', message: 'Invalid email or password.' });
+    }
+
+    const sessionUser: SessionUser = {
+      id: dbUser.id,
+      sub: dbUser.googleSub || dbUser.id,
+      email: dbUser.email,
+      name: dbUser.name,
+      picture: dbUser.picture,
+      provider: dbUser.provider || 'email',
+      verified: true,
+      createdAt: Math.floor(Date.now() / 1000),
+    };
+
+    const token = await this.createSession(sessionUser);
+    this.logger.log(`[Email Login] ${email}`);
+    return { sessionUser, token };
   }
 
   async createOAuthState(data: PendingOAuthState): Promise<string> {
@@ -158,15 +239,22 @@ export class AuthService {
     const name = String(profile.name || email.split('@')[0]);
     const picture = String(profile.picture || '');
 
-    const dbUser = await this.prisma.user.upsert({
-      where: { googleSub: sub },
-      update: { email, name, picture },
-      create: { googleSub: sub, email, name, picture, provider: 'google' },
-    });
+    // Link existing email account if present, otherwise upsert by googleSub
+    const byEmail = await this.prisma.user.findUnique({ where: { email } });
+    const dbUser = byEmail
+      ? await this.prisma.user.update({
+          where: { id: byEmail.id },
+          data: { googleSub: sub, name: byEmail.name || name, picture: picture || byEmail.picture },
+        })
+      : await this.prisma.user.upsert({
+          where: { googleSub: sub },
+          update: { email, name, picture },
+          create: { googleSub: sub, email, name, picture, provider: 'google' },
+        });
 
     const sessionUser: SessionUser = {
       id: dbUser.id,
-      sub: dbUser.googleSub,
+      sub: dbUser.googleSub || dbUser.id,
       email: dbUser.email,
       name: dbUser.name,
       picture: dbUser.picture,

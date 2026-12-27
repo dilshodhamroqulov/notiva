@@ -13,7 +13,7 @@ export interface UserProfile {
   name: string;
   email: string;
   picture?: string;
-  provider: 'google';
+  provider: 'google' | 'email';
   verified: boolean;
 }
 

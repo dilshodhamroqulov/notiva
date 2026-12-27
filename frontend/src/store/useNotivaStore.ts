@@ -86,7 +86,7 @@ function persistAndSync(state: NotivaStore) {
     // ignore quota errors
   }
 
-  if (state.user && state.user.provider === 'google' && state.user.verified) {
+  if (state.user && state.user.verified) {
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       api
@@ -117,6 +117,8 @@ export interface NotivaStore extends PersistedSlice {
   toastMessage: string | null;
 
   initAuth: () => Promise<void>;
+  loginWithEmail: (email: string, password: string) => Promise<void>;
+  registerWithEmail: (name: string, email: string, password: string) => Promise<void>;
   setLang: (lang: Lang) => void;
   toggleTheme: () => void;
   setLandingSection: (section: LandingSection) => void;
@@ -203,10 +205,33 @@ export const useNotivaStore = create<NotivaStore>((set, get) => ({
   setScheduleDate: (selectedScheduleDate) => set({ selectedScheduleDate }),
   setScheduleFilter: (scheduleFilter) => set({ scheduleFilter }),
 
-  logout: async () => {
-    if (get().user?.provider === 'google') {
-      await api.logout().catch(() => undefined);
+  loginWithEmail: async (email, password) => {
+    const res = await api.loginWithEmail(email, password);
+    set({ user: res.user, authChecked: true, activeTab: 'overview' });
+    const remote = await api.getUserWorkspace().catch(() => null);
+    if (remote?.hasData && remote.data) {
+      set({
+        habits: remote.data.habits || [],
+        completions: remote.data.completions || {},
+        scheduleItems: remote.data.scheduleItems || [],
+        scheduleDone: remote.data.scheduleDone || {},
+        dayNotes: remote.data.dayNotes || {},
+        hasCreatedFirstItem: Boolean(remote.data.hasCreatedFirstItem),
+      });
+    } else {
+      const empty = createEmptyWorkspace();
+      set({ ...empty });
     }
+  },
+
+  registerWithEmail: async (name, email, password) => {
+    const res = await api.registerWithEmail(name, email, password);
+    const empty = createEmptyWorkspace();
+    set({ ...empty, user: res.user, authChecked: true, activeTab: 'overview' });
+  },
+
+  logout: async () => {
+    await api.logout().catch(() => undefined);
     set({ user: null, activeTab: 'overview' });
   },
 

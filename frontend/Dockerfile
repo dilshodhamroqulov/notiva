@@ -6,11 +6,13 @@ COPY package*.json ./
 RUN npm ci
 
 COPY tsconfig.json vite.config.ts index.html ./
+COPY public ./public
 COPY src ./src
 RUN npm run build
 
-# Stage 2: Serve static assets via Nginx
+# Stage 2: Serve SPA with Nginx fallback routing
 FROM nginx:1.27-alpine AS runner
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

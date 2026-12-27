@@ -1,8 +1,9 @@
-import { Controller, Get, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { AuthService } from './auth.service';
+import { LoginDto, RegisterDto } from './dto/auth.dto';
 
 function escapeHtml(raw: string): string {
   return raw
@@ -36,6 +37,20 @@ export class AuthController {
     return cfg.publicOrigin;
   }
 
+  private sendRedirect(reply: FastifyReply, url: string) {
+    return reply.status(302).header('Location', url).send();
+  }
+
+  private setSessionCookie(reply: FastifyReply, token: string, isHttps: boolean) {
+    reply.setCookie('notiva_sid', token, {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: 2592000,
+      secure: isHttps,
+    });
+  }
+
   @Get('auth/me')
   @ApiOperation({ summary: 'Check current authentication & OAuth configuration status' })
   async me(@Req() req: FastifyRequest) {
@@ -51,6 +66,34 @@ export class AuthController {
     };
   }
 
+  @Post('auth/register')
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
+  @ApiOperation({ summary: 'Register a new user with email and password' })
+  async register(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Body() dto: RegisterDto,
+  ) {
+    const { sessionUser, token } = await this.authService.registerWithEmail(dto);
+    const isHttps = this.resolveOrigin(req).startsWith('https://');
+    this.setSessionCookie(reply, token, isHttps);
+    return reply.status(201).send({ ok: true, user: sessionUser });
+  }
+
+  @Post('auth/login')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @ApiOperation({ summary: 'Authenticate an existing user with email and password' })
+  async login(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Body() dto: LoginDto,
+  ) {
+    const { sessionUser, token } = await this.authService.loginWithEmail(dto);
+    const isHttps = this.resolveOrigin(req).startsWith('https://');
+    this.setSessionCookie(reply, token, isHttps);
+    return reply.status(200).send({ ok: true, user: sessionUser });
+  }
+
   @Get('app/auth/poll')
   @ApiOperation({ summary: 'Poll for native app OAuth completion token' })
   async pollAppAuth(@Query('code') appCode = '') {
@@ -59,10 +102,6 @@ export class AuthController {
       return { ready: true, token: result.token, user: result.user };
     }
     return { ready: false };
-  }
-
-  private sendRedirect(reply: FastifyReply, url: string) {
-    return reply.status(302).header('Location', url).send();
   }
 
   @Get('auth/google')
@@ -75,7 +114,7 @@ export class AuthController {
   ) {
     const cfg = this.authService.getOAuthConfig();
     if (!cfg.configured) {
-      return this.sendRedirect(reply, '/?auth_error=not_configured');
+      return this.sendRedirect(reply, '/login?auth_error=not_configured');
     }
 
     const origin = this.resolveOrigin(req);
@@ -105,7 +144,10 @@ export class AuthController {
       secure: isHttps,
     });
 
-    return this.sendRedirect(reply, `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+    return this.sendRedirect(
+      reply,
+      `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+    );
   }
 
   @Get('auth/google/callback')
@@ -119,15 +161,15 @@ export class AuthController {
     @Query('error') error = '',
   ) {
     const cfg = this.authService.getOAuthConfig();
-    if (error) return this.sendRedirect(reply, '/?auth_error=cancelled');
-    if (!cfg.configured) return this.sendRedirect(reply, '/?auth_error=not_configured');
+    if (error) return this.sendRedirect(reply, '/login?auth_error=cancelled');
+    if (!cfg.configured) return this.sendRedirect(reply, '/login?auth_error=not_configured');
 
     const cookies = (req as FastifyRequest & { cookies?: Record<string, string> }).cookies || {};
     const cookieState = cookies.notiva_oauth_state || '';
     const saved = await this.authService.consumeOAuthState(state);
 
     if (!code || !saved || (cookieState && cookieState !== state)) {
-      return this.sendRedirect(reply, '/?auth_error=invalid_state');
+      return this.sendRedirect(reply, '/login?auth_error=invalid_state');
     }
 
     try {
@@ -137,13 +179,7 @@ export class AuthController {
       );
 
       const isHttps = saved.origin.startsWith('https://');
-      reply.setCookie('notiva_sid', token, {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'lax',
-        maxAge: 2592000,
-        secure: isHttps,
-      });
+      this.setSessionCookie(reply, token, isHttps);
       reply.clearCookie('notiva_oauth_state', {
         path: cfg.callbackPath,
         httpOnly: true,
@@ -158,9 +194,9 @@ export class AuthController {
         return reply.type('text/html; charset=utf-8').send(htmlPage);
       }
 
-      return this.sendRedirect(reply, '/');
+      return this.sendRedirect(reply, '/app');
     } catch {
-      return this.sendRedirect(reply, '/?auth_error=oauth_failed');
+      return this.sendRedirect(reply, '/login?auth_error=oauth_failed');
     }
   }
 
