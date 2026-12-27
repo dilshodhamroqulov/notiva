@@ -1,5 +1,5 @@
 import { Habit, ScheduleItem, WeekColor } from '../types/notiva';
-import { getTodayKey, parseDateKey, toDateKey, WEEK_COLORS } from './demoData';
+import { getTodayKey, parseDateKey, toDateKey, WEEK_COLORS } from './dateUtils';
 
 export interface DailyStat {
   day: number;

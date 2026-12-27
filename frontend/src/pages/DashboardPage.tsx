@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { computeAnalytics } from '../lib/analytics';
 import { useNotivaStore } from '../store/useNotivaStore';
@@ -11,11 +10,7 @@ import { NotivaCat } from '../components/NotivaCat';
 import { PixelCard } from '../components/PixelCard';
 import { ScheduleView } from '../components/ScheduleView';
 
-interface DashboardPageProps {
-  onOpenAuth: () => void;
-}
-
-export const DashboardPage: React.FC<DashboardPageProps> = ({ onOpenAuth }) => {
+export const DashboardPage: React.FC = () => {
   const {
     lang,
     user,
@@ -42,20 +37,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onOpenAuth }) => {
 
   return (
     <main className="container" style={{ paddingBottom: 64, display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {user?.provider === 'guest' && (
-        <PixelCard style={{ borderColor: 'var(--osmon)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Sparkles size={18} color="var(--osmon)" />
-              <span style={{ fontWeight: 600 }}>{t.demoBanner}</span>
-            </div>
-            <button type="button" className="btn btn-sm btn-malina" onClick={onOpenAuth}>
-              {t.ctaGoogle}
-            </button>
-          </div>
-        </PixelCard>
-      )}
-
       {/* Mascot & Daily XP Strip */}
       <PixelCard>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
@@ -63,7 +44,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onOpenAuth }) => {
             <NotivaCat celebrateNonce={catCelebrateNonce} size={58} />
             <div>
               <div className="font-pixel" style={{ fontSize: 22 }}>
-                {user?.name || t.guestLabel}
+                {user?.name || 'Notiva'}
               </div>
               <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                 {t.todayXp}: <strong>{todayPct}%</strong> · {t.monthlyProgress}: <strong>{analytics.overallPct}%</strong>

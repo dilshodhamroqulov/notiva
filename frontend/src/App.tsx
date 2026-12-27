@@ -25,11 +25,7 @@ export const App: React.FC = () => {
         onOpenSettings={() => setSettingsModalOpen(true)}
       />
 
-      {user ? (
-        <DashboardPage onOpenAuth={() => setAuthModalOpen(true)} />
-      ) : (
-        <LandingPage onOpenAuth={() => setAuthModalOpen(true)} />
-      )}
+      {user ? <DashboardPage /> : <LandingPage />}
 
       {authModalOpen && <AuthModal onClose={() => setAuthModalOpen(false)} />}
       {settingsModalOpen && <SettingsModal onClose={() => setSettingsModalOpen(false)} />}

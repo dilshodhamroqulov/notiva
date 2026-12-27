@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Download, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { Download, Trash2, Upload, X } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useNotivaStore } from '../store/useNotivaStore';
 import { Habit, HabitCategory, Priority, RepeatRule, ScheduleItem, TimeSlot } from '../types/notiva';
 import { PixelCard } from './PixelCard';
 
 export const AuthModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { lang, enterDemoMode } = useNotivaStore();
+  const { lang } = useNotivaStore();
   const t = TRANSLATIONS[lang];
 
   return (
@@ -20,23 +20,9 @@ export const AuthModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </button>
           </div>
           <p style={{ color: 'var(--text-muted)', marginBottom: 18 }}>{t.authModalSubtitle}</p>
-          <a href="/api/auth/google" className="btn btn-malina btn-full" style={{ marginBottom: 14 }}>
+          <a href="/api/auth/google" className="btn btn-malina btn-full">
             {t.ctaGoogle}
           </a>
-          <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-dim)', marginBottom: 14 }}>
-            {t.orTryDemo}
-          </div>
-          <button
-            type="button"
-            className="btn btn-laym btn-full"
-            onClick={() => {
-              enterDemoMode();
-              onClose();
-            }}
-          >
-            <Sparkles size={15} />
-            {t.ctaDemo}
-          </button>
         </PixelCard>
       </div>
     </div>
@@ -328,16 +314,6 @@ export const SettingsModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
               <Upload size={15} /> {t.importJson}
               <input type="file" accept=".json" hidden onChange={handleImport} />
             </label>
-            <button
-              type="button"
-              className="btn btn-laym btn-full"
-              onClick={() => {
-                store.loadDemoData();
-                onClose();
-              }}
-            >
-              <Sparkles size={15} /> {t.loadDemo}
-            </button>
             <button
               type="button"
               className="btn btn-malina btn-full"

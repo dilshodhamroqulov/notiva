@@ -61,6 +61,10 @@ export class AuthController {
     return { ready: false };
   }
 
+  private sendRedirect(reply: FastifyReply, url: string) {
+    return reply.status(302).header('Location', url).send();
+  }
+
   @Get('auth/google')
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: 'Initiate Google OAuth 2.0 Authorization Code flow' })
@@ -71,7 +75,7 @@ export class AuthController {
   ) {
     const cfg = this.authService.getOAuthConfig();
     if (!cfg.configured) {
-      return reply.redirect('/?auth_error=not_configured');
+      return this.sendRedirect(reply, '/?auth_error=not_configured');
     }
 
     const origin = this.resolveOrigin(req);
@@ -101,7 +105,7 @@ export class AuthController {
       secure: isHttps,
     });
 
-    return reply.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+    return this.sendRedirect(reply, `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
   }
 
   @Get('auth/google/callback')
@@ -115,15 +119,15 @@ export class AuthController {
     @Query('error') error = '',
   ) {
     const cfg = this.authService.getOAuthConfig();
-    if (error) return reply.redirect('/?auth_error=cancelled');
-    if (!cfg.configured) return reply.redirect('/?auth_error=not_configured');
+    if (error) return this.sendRedirect(reply, '/?auth_error=cancelled');
+    if (!cfg.configured) return this.sendRedirect(reply, '/?auth_error=not_configured');
 
     const cookies = (req as FastifyRequest & { cookies?: Record<string, string> }).cookies || {};
     const cookieState = cookies.notiva_oauth_state || '';
     const saved = await this.authService.consumeOAuthState(state);
 
     if (!code || !saved || (cookieState && cookieState !== state)) {
-      return reply.redirect('/?auth_error=invalid_state');
+      return this.sendRedirect(reply, '/?auth_error=invalid_state');
     }
 
     try {
@@ -154,9 +158,9 @@ export class AuthController {
         return reply.type('text/html; charset=utf-8').send(htmlPage);
       }
 
-      return reply.redirect('/');
+      return this.sendRedirect(reply, '/');
     } catch {
-      return reply.redirect('/?auth_error=oauth_failed');
+      return this.sendRedirect(reply, '/?auth_error=oauth_failed');
     }
   }
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronLeft, ChevronRight, Flame, Pencil, Plus } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { ComputedAnalytics } from '../lib/analytics';
-import { WEEK_COLORS } from '../lib/demoData';
+import { WEEK_COLORS } from '../lib/dateUtils';
 import { useNotivaStore } from '../store/useNotivaStore';
 import { Habit } from '../types/notiva';
 import { PixelCard } from './PixelCard';

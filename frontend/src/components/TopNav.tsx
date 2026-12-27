@@ -113,7 +113,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onOpenAuth, onOpenSettings }) =>
               </button>
               <button type="button" className="btn btn-sm btn-malina" onClick={() => void logout()}>
                 <LogOut size={14} />
-                <span>{user.provider === 'guest' ? t.navExitDemo : t.navLogout}</span>
+                <span>{t.navLogout}</span>
               </button>
             </>
           ) : (

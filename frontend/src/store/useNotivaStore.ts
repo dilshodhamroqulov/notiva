@@ -11,7 +11,7 @@ import {
   WorkspaceData,
 } from '../types/notiva';
 import { api } from '../lib/api';
-import { createDemoWorkspace, getTodayKey } from '../lib/demoData';
+import { createEmptyWorkspace, getTodayKey } from '../lib/dateUtils';
 
 const STORAGE_KEY = 'notiva_react_state_v2';
 
@@ -57,12 +57,12 @@ function loadPersisted(): PersistedSlice {
   } catch {
     // ignore corrupted local storage
   }
-  const demo = createDemoWorkspace('uz');
+  const empty = createEmptyWorkspace();
   return {
     lang: 'uz',
     theme: getSystemTheme(),
     themeManual: false,
-    ...demo,
+    ...empty,
   };
 }
 
@@ -124,7 +124,6 @@ export interface NotivaStore extends PersistedSlice {
   setMonth: (year: number, month: number) => void;
   setScheduleDate: (dateKey: string) => void;
   setScheduleFilter: (filter: 'all' | TimeSlot) => void;
-  enterDemoMode: () => void;
   logout: () => Promise<void>;
   showToast: (msg: string) => void;
 
@@ -139,7 +138,6 @@ export interface NotivaStore extends PersistedSlice {
   deleteScheduleItem: (id: string) => void;
   setDayNote: (dateKey: string, text: string) => void;
 
-  loadDemoData: () => void;
   clearCheckmarks: () => void;
   importWorkspace: (rawJson: string) => boolean;
 }
@@ -189,10 +187,6 @@ export const useNotivaStore = create<NotivaStore>((set, get) => ({
 
   setLang: (lang) => {
     set({ lang });
-    if (get().user?.provider === 'guest') {
-      const demo = createDemoWorkspace(lang);
-      set({ ...demo });
-    }
     persistAndSync(get());
   },
 
@@ -208,15 +202,6 @@ export const useNotivaStore = create<NotivaStore>((set, get) => ({
   setMonth: (selectedYear, selectedMonth) => set({ selectedYear, selectedMonth }),
   setScheduleDate: (selectedScheduleDate) => set({ selectedScheduleDate }),
   setScheduleFilter: (scheduleFilter) => set({ scheduleFilter }),
-
-  enterDemoMode: () => {
-    const demo = createDemoWorkspace(get().lang);
-    set({
-      ...demo,
-      user: { name: 'Demo', email: '', provider: 'guest', verified: false },
-      activeTab: 'overview',
-    });
-  },
 
   logout: async () => {
     if (get().user?.provider === 'google') {
@@ -384,12 +369,6 @@ export const useNotivaStore = create<NotivaStore>((set, get) => ({
     if (text.trim()) next[dateKey] = text;
     else delete next[dateKey];
     set({ dayNotes: next });
-    persistAndSync(get());
-  },
-
-  loadDemoData: () => {
-    const demo = createDemoWorkspace(get().lang);
-    set({ ...demo });
     persistAndSync(get());
   },
 

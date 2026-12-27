@@ -5,18 +5,14 @@ export interface Translations {
   heroTitle: string;
   heroDesc: string;
   ctaGoogle: string;
-  ctaDemo: string;
   navFeatures: string;
   navHow: string;
   navSignIn: string;
-  navExitDemo: string;
   navLogout: string;
   tabOverview: string;
   tabHabits: string;
   tabSchedule: string;
   tabAnalytics: string;
-  guestLabel: string;
-  demoBanner: string;
   addHabit: string;
   addTask: string;
   editHabit: string;
@@ -27,7 +23,6 @@ export interface Translations {
   settings: string;
   exportJson: string;
   importJson: string;
-  loadDemo: string;
   clearChecks: string;
   habitName: string;
   taskTitle: string;
@@ -71,7 +66,6 @@ export interface Translations {
   howTitle: string;
   authModalTitle: string;
   authModalSubtitle: string;
-  orTryDemo: string;
 }
 
 export const TRANSLATIONS: Record<Lang, Translations> = {
@@ -81,18 +75,14 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     heroDesc:
       'Notiva — 31 kunlik odatlar matritsasi, vaqtga bo‘lingan kunlik jadval va haftaning eng samarali kunini aniqlovchi tezkor platforma.',
     ctaGoogle: 'Google bilan kirish',
-    ctaDemo: 'Namuna rejimda sinab ko‘rish',
     navFeatures: 'Imkoniyatlar',
     navHow: 'Qanday ishlaydi',
     navSignIn: 'Kirish',
-    navExitDemo: 'Namuna rejimdan chiqish',
     navLogout: 'Chiqish',
     tabOverview: 'Umumiy',
     tabHabits: 'Odatlar (31 kun)',
     tabSchedule: 'Kunlik jadval',
     tabAnalytics: 'Tahlil',
-    guestLabel: 'Mehmon (Demo)',
-    demoBanner: 'Siz namuna rejimdasiz. Ma’lumotlaringizni bulutda saqlash uchun Google bilan kiring.',
     addHabit: 'Yangi odat',
     addTask: 'Yangi reja',
     editHabit: 'Odatni tahrirlash',
@@ -103,7 +93,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     settings: 'Sozlamalar',
     exportJson: 'JSON yuklab olish (Backup)',
     importJson: 'JSON dan tiklash',
-    loadDemo: 'Namuna ma’lumotlarni yuklash',
     clearChecks: 'Barcha belgilarni tozalash',
     habitName: 'Odat nomi',
     taskTitle: 'Vazifa nomi',
@@ -147,7 +136,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     howTitle: '3 oddiy qadamda boshlang',
     authModalTitle: 'Google bilan Notiva’ga kirish',
     authModalSubtitle: 'Shaxsiy odatlaringiz, jadvalingiz va statistikangiz barcha qurilmalarda sinxronlanadi.',
-    orTryDemo: 'Yoki ro‘yxatdan o‘tmasdan sinab ko‘ring',
   },
   ru: {
     tagline: 'Планируйте день как игру',
@@ -155,18 +143,14 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     heroDesc:
       'Notiva — 31-дневная матрица привычек, тайм-блокинг дня и аналитика самого продуктивного дня недели.',
     ctaGoogle: 'Войти через Google',
-    ctaDemo: 'Попробовать демо',
     navFeatures: 'Возможности',
     navHow: 'Как работает',
     navSignIn: 'Войти',
-    navExitDemo: 'Выйти из демо',
     navLogout: 'Выйти',
     tabOverview: 'Обзор',
     tabHabits: 'Привычки (31 д)',
     tabSchedule: 'Расписание',
     tabAnalytics: 'Аналитика',
-    guestLabel: 'Гость (Демо)',
-    demoBanner: 'Вы в демо-режиме. Войдите через Google, чтобы сохранить данные в облаке.',
     addHabit: 'Новая привычка',
     addTask: 'Новая задача',
     editHabit: 'Редактировать привычку',
@@ -177,7 +161,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     settings: 'Настройки',
     exportJson: 'Скачать JSON (Backup)',
     importJson: 'Восстановить из JSON',
-    loadDemo: 'Загрузить демо-данные',
     clearChecks: 'Очистить все отметки',
     habitName: 'Название привычки',
     taskTitle: 'Название задачи',
@@ -221,7 +204,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     howTitle: 'Начните за 3 шага',
     authModalTitle: 'Вход в Notiva через Google',
     authModalSubtitle: 'Ваши привычки, расписание и статистика синхронизируются на всех устройствах.',
-    orTryDemo: 'Или попробуйте без регистрации',
   },
   en: {
     tagline: 'Plan your day like a game',
@@ -229,18 +211,14 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     heroDesc:
       'Notiva combines a 31-day color-coded habit matrix, time-blocked daily planner, and weekday effectiveness analytics built for speed.',
     ctaGoogle: 'Continue with Google',
-    ctaDemo: 'Try interactive demo',
     navFeatures: 'Features',
     navHow: 'How it works',
     navSignIn: 'Sign in',
-    navExitDemo: 'Exit demo',
     navLogout: 'Sign out',
     tabOverview: 'Overview',
     tabHabits: 'Habits (31d)',
     tabSchedule: 'Schedule',
     tabAnalytics: 'Analytics',
-    guestLabel: 'Guest (Demo)',
-    demoBanner: 'You are exploring Demo Mode. Sign in with Google to sync your data across devices.',
     addHabit: 'New habit',
     addTask: 'New block',
     editHabit: 'Edit habit',
@@ -251,7 +229,6 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     settings: 'Settings',
     exportJson: 'Download JSON Backup',
     importJson: 'Restore from JSON',
-    loadDemo: 'Load demo dataset',
     clearChecks: 'Clear all checkmarks',
     habitName: 'Habit name',
     taskTitle: 'Task title',
@@ -295,6 +272,5 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     howTitle: 'Get started in 3 simple steps',
     authModalTitle: 'Sign in to Notiva with Google',
     authModalSubtitle: 'Sync your habits, daily schedule, and analytics securely across all devices.',
-    orTryDemo: 'Or explore without signing in',
   },
 };

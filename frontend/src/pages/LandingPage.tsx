@@ -1,16 +1,12 @@
 import React from 'react';
-import { BarChart3, CalendarCheck, CheckCircle2, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { BarChart3, CalendarCheck, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useNotivaStore } from '../store/useNotivaStore';
 import { NotivaCat } from '../components/NotivaCat';
 import { PixelCard } from '../components/PixelCard';
 
-interface LandingPageProps {
-  onOpenAuth: () => void;
-}
-
-export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
-  const { lang, landingSection, enterDemoMode } = useNotivaStore();
+export const LandingPage: React.FC = () => {
+  const { lang, landingSection } = useNotivaStore();
   const t = TRANSLATIONS[lang];
 
   const previewBars = [
@@ -42,12 +38,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 {t.heroDesc}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                <button type="button" className="btn btn-malina" onClick={onOpenAuth}>
+                <a href="/api/auth/google" className="btn btn-malina">
                   {t.ctaGoogle}
-                </button>
-                <button type="button" className="btn btn-laym" onClick={enterDemoMode}>
-                  <Sparkles size={15} /> {t.ctaDemo}
-                </button>
+                </a>
               </div>
             </div>
 
@@ -119,9 +112,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           <div className="grid-3">
             <PixelCard>
               <span className="badge badge-malina" style={{ marginBottom: 10 }}>01</span>
-              <h3 className="font-pixel" style={{ fontSize: 19, marginBottom: 6 }}>Sign in or Demo</h3>
+              <h3 className="font-pixel" style={{ fontSize: 19, marginBottom: 6 }}>Sign in with Google</h3>
               <p style={{ color: 'var(--text-muted)' }}>
-                Start immediately in Demo Mode or sign in with Google OAuth 2.0 for cloud sync.
+                Sign in securely with your Google account for instant cloud sync across all devices.
               </p>
             </PixelCard>
             <PixelCard>
