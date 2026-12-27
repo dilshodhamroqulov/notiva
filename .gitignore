@@ -6,5 +6,8 @@
 *.jks
 *.keystore
 *.idsig
+*.pem
+*.key
+.env
 .DS_Store
 Thumbs.db

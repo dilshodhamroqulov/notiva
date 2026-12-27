@@ -1,0 +1,23 @@
+services:
+  notiva:
+    build: .
+    image: notiva-app:latest
+    container_name: notiva-app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - "${NOTIVA_DATA_DIR:-./.server-data}:/app/.server-data"
+    environment:
+      PYTHONUNBUFFERED: "1"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: notiva-cloudflared
+    restart: unless-stopped
+    network_mode: host
+    profiles:
+      - tunnel
+    env_file:
+      - "${CLOUDFLARED_ENV_FILE:-/etc/cloudflared-notiva.env}"
+    command: ["tunnel", "--no-autoupdate", "run"]

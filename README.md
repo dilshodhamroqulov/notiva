@@ -11,14 +11,24 @@
 - **Offline Native Apps:** Prebuilt `downloads/Notiva-Android.apk`, `downloads/Notiva-Windows.exe`, and `downloads/Notiva-macOS.zip` with bundled offline fonts.
 - **3 Languages & 2 Themes:** Uzbek (`UZ`), Russian (`RU`), English (`EN`) + Light (Muz) & true neutral obsidian Dark mode with automatic OS theme detection.
 
-## Quick Start (Local Server)
+## Quick Start
 
+### Option A: Docker Compose (Recommended)
 1. Copy `.server-data/oauth.example.json` to `.server-data/oauth.json` and fill in your Google Cloud OAuth 2.0 Web `clientId` and `clientSecret` (optional — demo/offline mode works without it).
-2. Run the multi-threaded PowerShell/.NET server:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\start-server.ps1
+2. Build and start the container:
+   ```bash
+   docker compose up -d --build notiva
    ```
 3. Open `http://localhost:8765/`.
 
+### Option B: Python or PowerShell
+- **Linux / macOS / Python 3:** `python3 server.py --host 127.0.0.1 --port 8765`
+- **Windows PowerShell:** `powershell -ExecutionPolicy Bypass -File .\start-server.ps1`
+
+## Auto-Deploy (GitHub Actions)
+Every push to `main` automatically runs `.github/workflows/deploy.yml`, syncs the project to the AWS Lightsail server (preserving `/opt/notiva/.server-data`), rebuilds the Docker container, and verifies `/api/auth/me`.
+
+Required repository secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
+
 ## Security Note
-Never commit `.server-data/oauth.json`, `.server-data/sessions.json`, or `.server-data/users/` — they are excluded by `.gitignore`.
+Never commit `.server-data/oauth.json`, `.server-data/sessions.json`, `.server-data/users/`, `.pem` keys, or `.env` files — they are excluded by `.gitignore` and `.dockerignore`.

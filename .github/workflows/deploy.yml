@@ -1,0 +1,86 @@
+name: Deploy Notiva to Lightsail
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Python backend syntax
+        run: python3 -m py_compile server.py
+
+      - name: Configure SSH client
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Sync project files to Lightsail
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          rsync -az --delete \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.server-data' \
+            --exclude='*.pem' \
+            --exclude='*.key' \
+            -e "ssh -i ~/.ssh/id_deploy -o BatchMode=yes" \
+            ./ "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/notiva-release/"
+
+      - name: Rebuild and restart Notiva Docker container
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes "${DEPLOY_USER}@${DEPLOY_HOST}" 'bash -s' <<'ENDSSH'
+            set -euo pipefail
+
+            sudo mkdir -p /opt/notiva/.server-data/users
+            sudo rsync -a --delete --exclude='.server-data' /tmp/notiva-release/ /opt/notiva/
+            rm -rf /tmp/notiva-release
+
+            # Hand off port 8765 cleanly from legacy systemd service to Docker container
+            if systemctl list-unit-files | grep -q '^notiva\.service'; then
+              sudo systemctl disable --now notiva.service || true
+            fi
+
+            # Match container non-root user UID/GID (10001:10001) on persistent data volume
+            sudo chown -R 10001:10001 /opt/notiva/.server-data
+            sudo chmod 700 /opt/notiva/.server-data /opt/notiva/.server-data/users
+            sudo find /opt/notiva/.server-data -maxdepth 1 -type f -exec chmod 600 {} +
+
+            cd /opt/notiva
+            sudo NOTIVA_DATA_DIR=/opt/notiva/.server-data docker compose up -d --build notiva
+
+            echo "Waiting for Notiva container health..."
+            for i in $(seq 1 20); do
+              if curl -fsS http://127.0.0.1:8765/api/auth/me >/dev/null 2>&1; then
+                break
+              fi
+              sleep 1
+            done
+
+            curl -fsS http://127.0.0.1:8765/api/auth/me
+            echo ""
+            curl -fsS http://127.0.0.1/api/auth/me >/dev/null
+            sudo docker ps --filter name=notiva --format "table {{.Names}}\t{{.Status}}\t{{.Image}}"
+            sudo docker image prune -f >/dev/null || true
+          ENDSSH
