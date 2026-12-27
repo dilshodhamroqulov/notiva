@@ -397,6 +397,8 @@ window.I18N = {
       ]
     },
     signOut: 'Chiqish',
+    exitDemoBtn: '← Bosh sahifa',
+    demoBannerText: 'Siz interaktiv namunani ko‘ryapsiz — sinab ko‘ring yoki istalgan payt asosiy sahifaga qayting.',
     guestLabel: 'Namuna rejimi',
     saveWithGoogle: 'Kirish',
     welcomeBackToast: (name) => `Xush kelibsiz, ${name}!`,
@@ -809,6 +811,8 @@ window.I18N = {
       ]
     },
     signOut: 'Выйти',
+    exitDemoBtn: '← На главную',
+    demoBannerText: 'Вы в интерактивном демо-режиме — попробуйте функции или вернитесь на главную в любой момент.',
     guestLabel: 'Демо режим',
     saveWithGoogle: 'Войти',
     welcomeBackToast: (name) => `Добро пожаловать, ${name}!`,
@@ -1221,6 +1225,8 @@ window.I18N = {
       ]
     },
     signOut: 'Sign out',
+    exitDemoBtn: '← Back to Home',
+    demoBannerText: 'You are exploring the interactive demo — try anything or return to the home page anytime.',
     guestLabel: 'Demo Mode',
     saveWithGoogle: 'Sign in',
     welcomeBackToast: (name) => `Welcome back, ${name}!`,

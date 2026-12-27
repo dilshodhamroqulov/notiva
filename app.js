@@ -40,6 +40,25 @@
     render();
   }
 
+  function enterDemoMode() {
+    const t = getT();
+    window.Store.loginWithGoogle({ name: t.guestLabel, email: '', provider: 'guest', avatarBg: '#56CCF2' });
+    if (window.location.hash !== '#/demo') {
+      history.pushState({ demo: true }, '', '#/demo');
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    showToast(t.welcomeBackToast(t.guestLabel), 'sparkle');
+  }
+
+  function exitDemoMode() {
+    const targetHash = landingPage === 'home' ? '#/' : `#/${landingPage}`;
+    if (window.location.hash === '#/demo') {
+      history.replaceState(null, '', targetHash);
+    }
+    window.Store.logout();
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }
+
   function startHeroTypewriter(lang) {
     clearTimeout(heroTypeTimer);
     const liveEl = document.getElementById('heroTypedText');
@@ -851,15 +870,18 @@
 
                     <button class="icon-sq-btn" id="btnOpenSettings" title="${t.settings}">${ic('settings', 17)}</button>
 
-                    ${(isGuest || (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local'))
-                      ? `<button class="btn btn-malina btn-sm" data-open-auth><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
-                      : `<div class="user-chip" title="${escapeHtml(u.email || 'Notiva')}">
-                           <span class="user-avatar" style="background:${u.avatarBg || '#C81E5B'}">${avatarHtml}</span>
-                           <span>${escapeHtml(u.name.split(' ')[0])}</span>
-                         </div>`
+                    ${isGuest
+                      ? `<button class="btn btn-white btn-sm demo-exit-btn" data-exit-demo title="${escapeHtml(t.exitDemoBtn)}">${escapeHtml(t.exitDemoBtn)}</button>
+                         <button class="btn btn-malina btn-sm" data-open-auth><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
+                      : (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local')
+                        ? `<button class="btn btn-malina btn-sm" data-open-auth><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
+                        : `<div class="user-chip" title="${escapeHtml(u.email || 'Notiva')}">
+                             <span class="user-avatar" style="background:${u.avatarBg || '#C81E5B'}">${avatarHtml}</span>
+                             <span>${escapeHtml(u.name.split(' ')[0])}</span>
+                           </div>`
                     }
 
-                    ${(window.NOTIVA_OFFLINE_APP && u && u.provider === 'local') ? '' : `<button class="icon-sq-btn" id="btnLogout" title="${t.signOut}">${ic('logout', 17)}</button>`}
+                    ${(isGuest || (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local')) ? '' : `<button class="icon-sq-btn" id="btnLogout" title="${t.signOut}">${ic('logout', 17)}</button>`}
                   </div>
                 </div>
               </div>
@@ -868,6 +890,18 @@
         </header>
 
         <main class="main-content" id="mainContent">
+          ${isGuest ? `
+            <div class="demo-banner">
+              <div class="demo-banner-left">
+                <span class="demo-banner-pill">${escapeHtml(t.guestLabel)}</span>
+                <span class="demo-banner-text">${escapeHtml(t.demoBannerText)}</span>
+              </div>
+              <div class="demo-banner-actions">
+                <button class="btn btn-white btn-sm" data-exit-demo>${escapeHtml(t.exitDemoBtn)}</button>
+                <button class="btn btn-malina btn-sm" data-open-auth>${escapeHtml(t.saveWithGoogle)}</button>
+              </div>
+            </div>
+          ` : ''}
           ${innerViewHtml}
         </main>
 
@@ -1960,8 +1994,13 @@
 
       // Quick Demo Preview from Landing
       if (e.target.closest('[data-enter-demo]')) {
-        window.Store.loginWithGoogle({ name: t.guestLabel, email: '', provider: 'guest', avatarBg: '#56CCF2' });
-        showToast(t.welcomeBackToast(t.guestLabel), 'sparkle');
+        enterDemoMode();
+        return;
+      }
+
+      // Exit Demo Preview back to Landing
+      if (e.target.closest('[data-exit-demo]')) {
+        exitDemoMode();
         return;
       }
 
@@ -2060,6 +2099,11 @@
 
       // Logout -> clear server session + return to Landing Page (or local offline mode in native app)
       if (e.target.closest('#btnLogout')) {
+        const curU = window.Store.getState().user;
+        if (curU && curU.provider === 'guest') {
+          exitDemoMode();
+          return;
+        }
         const tok = window.Store.getState().authToken;
         if (window.NOTIVA_OFFLINE_APP) {
           if (tok) {
@@ -2216,10 +2260,8 @@
     });
 
     document.getElementById('btnEnterGuestDemo').addEventListener('click', () => {
-      const t = getT();
-      window.Store.loginWithGoogle({ name: t.guestLabel, email: '', provider: 'guest', avatarBg: '#56CCF2' });
       closeModal('authModal');
-      showToast(t.welcomeBackToast(t.guestLabel), 'sparkle');
+      enterDemoMode();
     });
 
     // Modal Closers
@@ -2464,18 +2506,40 @@
   }
 
   window.Store.subscribe(render);
-  window.addEventListener('hashchange', () => {
+  function handleHistoryNavigation() {
+    const curUser = window.Store.getState().user;
+    if (window.location.hash === '#/demo') {
+      if (!curUser) {
+        const t = getT();
+        window.Store.loginWithGoogle({ name: t.guestLabel, email: '', provider: 'guest', avatarBg: '#56CCF2' });
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
     const next = parseLandingHash();
-    if (next !== landingPage) {
+    const pageChanged = next !== landingPage;
+    if (pageChanged) {
       revealedKeys.clear();
       lastTypedHeroKey = '';
       landingPage = next;
     }
-    render();
-    window.scrollTo(0, 0);
-  });
+    if (curUser && curUser.provider === 'guest') {
+      window.Store.logout();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (pageChanged) {
+      render();
+      window.scrollTo(0, 0);
+    }
+  }
+  window.addEventListener('popstate', handleHistoryNavigation);
+  window.addEventListener('hashchange', handleHistoryNavigation);
   document.addEventListener('DOMContentLoaded', () => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (window.location.hash === '#/demo') {
+      history.replaceState(null, '', window.location.pathname + window.location.search + '#/');
+    }
     const urlParams = new URLSearchParams(window.location.search);
     const authErr = urlParams.get('auth_error');
     if (authErr) {

@@ -403,7 +403,11 @@ public class NotivaAuthServer {
                             return;
                         }
                     }
-                    if (relPath.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)) {
+                    if (relPath.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
+                        || relPath.EndsWith(".py", StringComparison.OrdinalIgnoreCase)
+                        || relPath.EndsWith(".pem", StringComparison.OrdinalIgnoreCase)
+                        || relPath.EndsWith(".key", StringComparison.OrdinalIgnoreCase)
+                        || relPath.EndsWith(".sh", StringComparison.OrdinalIgnoreCase)) {
                         SendResponse(stream, 403, "Forbidden", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Forbidden"), null);
                         return;
                     }

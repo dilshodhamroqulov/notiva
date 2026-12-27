@@ -278,13 +278,15 @@
           const cleanRecent = Array.isArray(parsed.recentGoogleAccounts)
             ? parsed.recentGoogleAccounts.filter((a) => a && a.email && !LEGACY_TEST_EMAILS.has(String(a.email).toLowerCase()) && a.verified === true)
             : [];
-          const parsedUser = parsed.user && parsed.user.email && LEGACY_TEST_EMAILS.has(String(parsed.user.email).toLowerCase())
-            ? null
-            : (parsed.user || (isOfflineApp ? createLocalOfflineUser() : null));
+          const isGuestSaved = parsed.user && parsed.user.provider === 'guest';
+          const isLegacyFake = parsed.user && parsed.user.email && LEGACY_TEST_EMAILS.has(String(parsed.user.email).toLowerCase());
+          const parsedUser = (!parsed.user || isGuestSaved || isLegacyFake)
+            ? (isOfflineApp ? createLocalOfflineUser() : null)
+            : parsed.user;
           const isManual = parsed.themeManual === true;
           const resolvedTheme = isManual
             ? (parsed.theme === 'light' ? 'light' : 'dark')
-            : (parsedUser ? 'dark' : getSystemTheme());
+            : getSystemTheme();
           return {
             ...createDemoData(),
             ...parsed,
@@ -306,7 +308,7 @@
       const offlineState = {
         ...base,
         ...empty,
-        theme: 'dark',
+        theme: getSystemTheme(),
         themeManual: false,
         user: createLocalOfflineUser()
       };
@@ -382,8 +384,11 @@
 
   function saveState(st) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-      if (st.user && st.user.email) {
+      const toPersist = (st.user && st.user.provider === 'guest')
+        ? { ...st, user: null }
+        : st;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersist));
+      if (st.user && st.user.email && st.user.provider !== 'guest') {
         localStorage.setItem(ACCOUNTS_PREFIX + st.user.email.toLowerCase(), JSON.stringify({
           habits: st.habits,
           completions: st.completions,
@@ -449,7 +454,7 @@
     },
 
     syncSystemTheme() {
-      if (state.themeManual || state.user) return;
+      if (state.themeManual) return;
       const sys = getSystemTheme();
       if (state.theme !== sys) {
         state.theme = sys;
@@ -562,18 +567,12 @@
 
       state.user = userObj;
       state.activeView = 'dashboard';
-      // Always enter Dashboard in sleek Dark theme upon sign-in (user can still toggle anytime)
-      state.theme = 'dark';
-      state.themeManual = false;
       notify();
     },
 
     logout() {
       state.authToken = '';
       state.user = window.NOTIVA_OFFLINE_APP ? createLocalOfflineUser() : null;
-      if (!state.themeManual && !window.NOTIVA_OFFLINE_APP) {
-        state.theme = getSystemTheme();
-      }
       notify();
     },
 
