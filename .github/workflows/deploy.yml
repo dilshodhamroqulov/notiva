@@ -17,10 +17,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify Python backend syntax
-        run: python3 -m py_compile server.py
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify Backend Build & Tests
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npm run build
+          npm test
+
+      - name: Verify Frontend Build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
 
       - name: Configure SSH client
+        if: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' }}
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -32,6 +49,7 @@ jobs:
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
       - name: Sync project files to Lightsail
+        if: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' }}
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -39,48 +57,29 @@ jobs:
           rsync -az --delete \
             --exclude='.git' \
             --exclude='.github' \
-            --exclude='.server-data' \
-            --exclude='__pycache__' \
+            --exclude='node_modules' \
+            --exclude='backend/node_modules' \
+            --exclude='frontend/node_modules' \
+            --exclude='backend/dist' \
+            --exclude='frontend/dist' \
+            --exclude='.env' \
             --exclude='*.pem' \
             --exclude='*.key' \
             -e "ssh -i ~/.ssh/id_deploy -o BatchMode=yes" \
             ./ "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/notiva-release/"
 
-      - name: Rebuild and restart Notiva Docker container
+      - name: Rebuild and restart Notiva stack
+        if: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' }}
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
           ssh -i ~/.ssh/id_deploy -o BatchMode=yes "${DEPLOY_USER}@${DEPLOY_HOST}" 'bash -s' <<'ENDSSH'
             set -euo pipefail
-
-            sudo mkdir -p /opt/notiva/.server-data/users
-            sudo rsync -a --delete --exclude='.server-data' /tmp/notiva-release/ /opt/notiva/
+            sudo mkdir -p /opt/notiva
+            sudo rsync -a --delete --exclude='.env' /tmp/notiva-release/ /opt/notiva/
             rm -rf /tmp/notiva-release
-
-            # Hand off port 8765 cleanly from legacy systemd service to Docker container
-            sudo systemctl stop notiva.service 2>/dev/null || true
-            sudo systemctl disable notiva.service 2>/dev/null || true
-
-            # Match container non-root user UID/GID (10001:10001) on persistent data volume
-            sudo chown -R 10001:10001 /opt/notiva/.server-data
-            sudo chmod 700 /opt/notiva/.server-data /opt/notiva/.server-data/users
-            sudo find /opt/notiva/.server-data -maxdepth 1 -type f -exec chmod 600 {} +
-
             cd /opt/notiva
-            sudo NOTIVA_DATA_DIR=/opt/notiva/.server-data docker compose up -d --build notiva
-
-            echo "Waiting for Notiva container health..."
-            for i in $(seq 1 20); do
-              if curl -fsS http://127.0.0.1:8765/api/auth/me >/dev/null 2>&1; then
-                break
-              fi
-              sleep 1
-            done
-
-            curl -fsS http://127.0.0.1:8765/api/auth/me
-            echo ""
-            curl -fsS http://127.0.0.1/api/auth/me >/dev/null
-            sudo docker ps --filter name=notiva --format "table {{.Names}}\t{{.Status}}\t{{.Image}}"
+            sudo docker compose up -d --build
             sudo docker image prune -f >/dev/null || true
           ENDSSH

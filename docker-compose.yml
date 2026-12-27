@@ -1,23 +1,101 @@
 services:
-  notiva:
-    build: .
-    image: notiva-app:latest
-    container_name: notiva-app
+  nginx:
+    image: nginx:1.27-alpine
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8765:8765"
+      - "80:80"
     volumes:
-      - "${NOTIVA_DATA_DIR:-./.server-data}:/app/.server-data"
-    environment:
-      PYTHONUNBUFFERED: "1"
+      - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
+      - frontend
 
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: notiva-cloudflared
+  frontend:
+    build:
+      context: ./frontend
     restart: unless-stopped
-    network_mode: host
-    profiles:
-      - tunnel
-    env_file:
-      - "${CLOUDFLARED_ENV_FILE:-/etc/cloudflared-notiva.env}"
-    command: ["tunnel", "--no-autoupdate", "run"]
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    deploy:
+      replicas: 4
+    environment:
+      NODE_ENV: production
+      PORT: "8765"
+      HOST: "0.0.0.0"
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://notiva.trqsh.uz}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://notiva.trqsh.uz,http://localhost}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-notiva}:${POSTGRES_PASSWORD:-notiva_prod_change_me}@pgbouncer:6432/${POSTGRES_DB:-notiva}?pgbouncer=true&connection_limit=15
+      REDIS_URL: redis://redis:6379
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      THROTTLE_TTL_MS: "60000"
+      THROTTLE_LIMIT: "180"
+    depends_on:
+      pgbouncer:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p0
+    restart: unless-stopped
+    environment:
+      DB_USER: ${POSTGRES_USER:-notiva}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-notiva_prod_change_me}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-notiva}
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "2000"
+      DEFAULT_POOL_SIZE: "50"
+      MIN_POOL_SIZE: "10"
+      RESERVE_POOL_SIZE: "20"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-notiva}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-notiva_prod_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-notiva}
+    command:
+      - postgres
+      - -c
+      - max_connections=200
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - wal_buffers=16MB
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-notiva} -d ${POSTGRES_DB:-notiva}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pg_data:
+  redis_data:
