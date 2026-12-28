@@ -1,40 +1,34 @@
 # Notiva — Habit Tracker, Daily Schedule & Peak-Day Analytics
 
-**Notiva** is a high-concurrency pixel-styled habit tracker, time-blocked daily schedule, and most-effective-day analytics platform built with **NestJS + Fastify** (backend), **React 19 + TypeScript + Vite** (frontend), **PostgreSQL 16 + PgBouncer**, and **Redis 7** — architected for **10,000+ simultaneous users**.
+**Notiva** is a 100% free, zero-dependency pixel-styled habit tracker, time-blocked daily schedule, and most-effective-day analytics platform — available as a Web/PWA app plus offline native builds for **Android (.apk)**, **Windows (.exe)**, and **macOS (.app)**.
 
-See [SYSTEM_DESIGN.md](./SYSTEM_DESIGN.md) for the complete architecture, capacity math, database schema, and scaling blueprint.
+## Features
+- **31-Day Habit Matrix:** 5 color-coded weekly blocks, per-habit goals, progress bars, current & longest streaks, and exact clock times (`startTime`–`endTime`).
+- **Daily Time-Blocked Schedule:** Morning / Afternoon / Evening slots, priorities, repeat rules, daily reflection notes, and automatic two-way sync with habits.
+- **Most Effective Day Analytics:** Weekday performance ranking (`Mon–Sun`), monthly activity heatmap, time-of-day breakdown, interactive charts, and smart insights.
+- **Animated Notiva Cat & Daily XP:** Live pixel orange tabby mascot with blinking, tail wagging, ear twitches, and celebration effects.
+- **Real Google OAuth 2.0 + Cross-Device Cloud Sync:** Server-side Authorization Code flow (`HttpOnly` cookies for web + Bearer token handoff with deep links for Android/Windows/macOS).
+- **Offline Native Apps:** Prebuilt `downloads/Notiva-Android.apk`, `downloads/Notiva-Windows.exe`, and `downloads/Notiva-macOS.zip` with bundled offline fonts.
+- **3 Languages & 2 Themes:** Uzbek (`UZ`), Russian (`RU`), English (`EN`) + Light (Muz) & true neutral obsidian Dark mode with automatic OS theme detection.
 
-## Architecture
-- **Backend (`backend/`):** NestJS 11 + Fastify 5, Prisma ORM (PostgreSQL 16), Redis 7 sessions & analytics caching, Google OAuth 2.0, `@nestjs/throttler` rate limiting, Swagger (`/api/docs`), and atomic two-way Habit ↔ Schedule sync.
-- **Frontend (`frontend/`):** React 19 + TypeScript + Vite 6 + Zustand, Notiva Pixel Design System (Light Muz & Obsidian Dark themes), UZ/RU/EN i18n, animated Notiva Cat, 31-day 5-week Habit Matrix, Daily Schedule, and Peak-Day Analytics.
-- **Scale Stack (`docker-compose.yml`, `infra/nginx.conf`, `k6/load-test.js`):** Nginx load balancer, 4× NestJS API replicas, PgBouncer transaction pooler, PostgreSQL 16, Redis 7, and k6 10K VU load test.
+## Quick Start
 
-## Local Development
+### Option A: Docker Compose (Recommended)
+1. Copy `.server-data/oauth.example.json` to `.server-data/oauth.json` and fill in your Google Cloud OAuth 2.0 Web `clientId` and `clientSecret` (optional — demo/offline mode works without it).
+2. Build and start the container:
+   ```bash
+   docker compose up -d --build notiva
+   ```
+3. Open `http://localhost:8765/`.
 
-### 1. Backend (NestJS + Fastify)
-```bash
-cd backend
-cp .env.example .env
-npm install
-npx prisma generate
-npm run start:dev
-```
-API listens on `http://localhost:8765` (Swagger docs at `http://localhost:8765/api/docs`).
+### Option B: Python or PowerShell
+- **Linux / macOS / Python 3:** `python3 server.py --host 127.0.0.1 --port 8765`
+- **Windows PowerShell:** `powershell -ExecutionPolicy Bypass -File .\start-server.ps1`
 
-### 2. Frontend (React + Vite)
-```bash
-cd frontend
-npm install
-npm run dev
-```
-App runs on `http://localhost:5173` and proxies `/api/*` to `http://127.0.0.1:8765`.
+## Auto-Deploy (GitHub Actions)
+Every push to `main` automatically runs `.github/workflows/deploy.yml`, syncs the project to the AWS Lightsail server (preserving `/opt/notiva/.server-data`), rebuilds the Docker container, and verifies `/api/auth/me`.
 
-## Production Deployment (Docker Compose)
-```bash
-docker compose up -d --build
-```
+Required repository secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
 
-## Load Testing (10K VUs)
-```bash
-k6 run -e BASE_URL=http://127.0.0.1:8765 k6/load-test.js
-```
+## Security Note
+Never commit `.server-data/oauth.json`, `.server-data/sessions.json`, `.server-data/users/`, `.pem` keys, or `.env` files — they are excluded by `.gitignore` and `.dockerignore`.
