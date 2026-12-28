@@ -76,18 +76,30 @@
   }
   window.syncNotivaReminders = syncNotivaReminders;
 
+  function hasOsNotifPermission() {
+    if (window.NotivaAndroid && typeof window.NotivaAndroid.hasNotificationPermission === 'function') {
+      try { return Boolean(window.NotivaAndroid.hasNotificationPermission()); } catch { return true; }
+    }
+    if (typeof Notification !== 'undefined') {
+      return Notification.permission === 'granted';
+    }
+    return true;
+  }
+
+  window.onNotivaPermissionUpdated = function () {
+    syncNotivaReminders(window.Store.getState());
+    render();
+  };
+
   function startWebReminderTicker() {
-    if (window.NOTIVA_OFFLINE_APP) return;
     setInterval(() => {
       const st = window.Store.getState();
       if (!st || !st.user || st.user.provider === 'guest' || st.notificationsEnabled === false) return;
-      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
       const now = new Date();
       const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const todayKey = window.Store.getTodayKey();
       const wd = now.getDay();
       const items = buildReminderItems(st);
-      const t = getT();
       items.forEach((it) => {
         if (it.time !== hhmm) return;
         if (it.repeat === 'weekdays' && (wd === 0 || wd === 6)) return;
@@ -96,15 +108,24 @@
         const fireKey = `${todayKey}|${it.id}|${hhmm}`;
         if (webFiredReminders.has(fireKey)) return;
         webFiredReminders.add(fireKey);
-        try {
-          new Notification(`Notiva • ${hhmm}`, {
-            body: it.title,
-            icon: './icon.svg?v=45'
-          });
-        } catch { }
+        if (window.NotivaAndroid && typeof window.NotivaAndroid.fireReminderNow === 'function') {
+          try {
+            window.NotivaAndroid.fireReminderNow(it.id, it.title, hhmm, st.lang || 'uz');
+          } catch { }
+          showToast(`${hhmm} — ${it.title}`, 'bell');
+          return;
+        }
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            new Notification(`Notiva • ${hhmm}`, {
+              body: it.title,
+              icon: './icon.svg?v=45'
+            });
+          } catch { }
+        }
         showToast(`${hhmm} — ${it.title}`, 'bell');
       });
-    }, 20000);
+    }, 5000);
   }
 
   function apiBaseUrl() {
@@ -1259,14 +1280,20 @@
               <div class="profile-prefs-list">
                 ${(() => {
                   const notifOn = state.notificationsEnabled !== false;
+                  const permOk = hasOsNotifPermission();
+                  const activeCount = notifOn ? buildReminderItems(state).length : 0;
+                  const subText = !notifOn
+                    ? pr.notifDesc
+                    : (!permOk ? pr.notifPermMissing : pr.notifActiveCount(activeCount));
                   return `
                     <div class="profile-pref-row">
                       <div class="profile-pref-col">
                         <span style="display:inline-flex;align-items:center;gap:7px">${ic(notifOn ? 'bell' : 'bellOff', 16)}<span>${escapeHtml(pr.notifTitle)}</span></span>
-                        <span class="profile-pref-sub">${escapeHtml(pr.notifDesc)}</span>
+                        <span class="profile-pref-sub">${escapeHtml(subText)}</span>
                       </div>
                       <div class="profile-notif-controls">
-                        ${notifOn ? `<button type="button" class="btn btn-white btn-sm" id="btnTestNotification">${escapeHtml(pr.notifTestBtn)}</button>` : ''}
+                        ${notifOn && !permOk ? `<button type="button" class="btn btn-laym btn-sm" id="btnRequestNotifPerm">${escapeHtml(pr.notifAllowBtn)}</button>` : ''}
+                        ${notifOn && permOk ? `<button type="button" class="btn btn-white btn-sm" id="btnTestNotification">${escapeHtml(pr.notifTestBtn)}</button>` : ''}
                         <button type="button" class="px-toggle-switch ${notifOn ? 'is-on' : ''}" id="btnToggleMasterNotif" role="switch" aria-checked="${notifOn}" aria-label="${escapeHtml(pr.notifTitle)}"></button>
                       </div>
                     </div>
@@ -2759,6 +2786,25 @@
         return;
       }
 
+      // Explicit Allow Notification Permission Button in Profile
+      if (e.target.closest('#btnRequestNotifPerm')) {
+        e.preventDefault();
+        if (window.NotivaAndroid && typeof window.NotivaAndroid.requestNotificationPermission === 'function') {
+          try { window.NotivaAndroid.requestNotificationPermission(); } catch { }
+        } else if (typeof Notification !== 'undefined') {
+          if (Notification.permission === 'default') {
+            Notification.requestPermission().then((perm) => {
+              render();
+              if (perm === 'granted') showToast(t.profile.notifOnToast, 'bell');
+              else showToast(t.profile.notifDenied, 'bellOff');
+            }).catch(() => {});
+          } else {
+            showToast(t.profile.notifDenied, 'bellOff');
+          }
+        }
+        return;
+      }
+
       // Test Notification Button in Profile
       if (e.target.closest('#btnTestNotification')) {
         e.preventDefault();
@@ -2766,7 +2812,6 @@
         const body = t.profile.notifTestBody;
         if (window.NotivaAndroid && typeof window.NotivaAndroid.sendTestNotification === 'function') {
           try {
-            window.NotivaAndroid.requestNotificationPermission();
             window.NotivaAndroid.sendTestNotification(title, body);
             showToast(title, 'bell');
           } catch { }
