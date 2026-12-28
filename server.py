@@ -252,6 +252,13 @@ def make_handler(app_state: NotivaState):
             self._dispatch("POST")
 
         def _dispatch(self, method: str):
+            req_host = (
+                self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or ""
+            ).split(",")[0].strip().lower()
+            if "trqsh.uz" in req_host:
+                self._send_bytes(404, "text/plain; charset=utf-8", b"Domain disabled")
+                return
+
             parsed = urllib.parse.urlsplit(self.path)
             path_only = parsed.path
             query = {
