@@ -44,8 +44,9 @@
   --spot-border-mid: rgba(212, 255, 63, 0.85);
   --spot-surface: rgba(212, 255, 63, 0.14);
 
-  --font-pixel: 'Pixelify Sans', monospace;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-pixel: 'Jersey 15', 'Handjet', monospace;
+  --font-pixel-ui: 'Silkscreen', 'Handjet', 'JetBrains Mono', monospace;
+  --font-mono: 'Silkscreen', 'Handjet', 'JetBrains Mono', monospace;
   --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -3371,25 +3372,69 @@ a:not(.btn):hover { color: #0A0A0A; text-decoration: underline; text-decoration-
   border-radius: 5px;
 }
 
-/* Iconic Pixel Display Font ONLY on large headings (24px+) where every glyph is crisp */
-.brand-wordmark,
-.hero-title,
-.section-heading,
-.subpage-title,
-.dash-title,
-.auth-page-title {
+/* Authentic Chunky Blocky Pixel Display Font (Jersey 15 + Handjet Cyrillic) */
+.brand-wordmark {
   font-family: var(--font-pixel);
-  font-weight: 600;
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.hero-title {
+  font-family: var(--font-pixel);
+  font-size: clamp(50px, 5.4vw, 82px);
+  font-weight: 400;
   letter-spacing: 0.025em;
-  line-height: 1.18;
+  line-height: 1.04;
   text-shadow: none;
 }
 
-/* Razor-sharp Techno-Pixel Monospace (JetBrains Mono) on ALL numbers, cards & small titles so ZERO words/digits blur! */
-.window-bar,
-.card-title,
+.section-heading,
+.subpage-title {
+  font-family: var(--font-pixel);
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  line-height: 1.1;
+  text-shadow: none;
+}
+
+.dash-title,
+.auth-page-title {
+  font-family: var(--font-pixel);
+  font-size: clamp(30px, 3.4vw, 40px);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  line-height: 1.12;
+  text-shadow: none;
+}
+
 .feature-title,
 .download-title,
+.card-title,
+.window-bar,
+.modal-top-bar h3 {
+  font-family: var(--font-pixel) !important;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  line-height: 1.18;
+}
+
+.window-bar,
+.card-title {
+  font-size: 20px;
+}
+
+/* Crisp Blocky Pixel UI Font (Silkscreen + Handjet Cyrillic) on buttons, numbers, badges & stats */
+.btn {
+  font-family: var(--font-pixel-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .level-title,
 .mini-stat-num,
 .kpi-num,
@@ -3400,19 +3445,62 @@ a:not(.btn):hover { color: #0A0A0A; text-decoration: underline; text-decoration-
 .semi-gauge-val,
 .weekday-pct,
 .weekday-short,
+.live-wd-pct,
+.live-wd-day,
 .date-chip-num,
 .year-display,
 .pricing-price,
 .demo-banner-pill,
 .subpage-badge,
-.modal-top-bar h3 {
-  font-family: var(--font-mono) !important;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+.badge-laym,
+.badge-osmon,
+.badge-malina {
+  font-family: var(--font-pixel-ui) !important;
+  letter-spacing: 0.01em;
 }
 
-.level-title {
-  color: #0A0A0A;
+.mini-stat-num { font-size: 15px; }
+.live-wd-pct { font-size: 11px; }
+.live-wd-day { font-size: 11.5px; }
+.level-title { font-size: 14px; color: #0A0A0A; }
+
+/* Subtle Floating Pixel Sparkles behind Hero (Acid Lime + White 4px squares) */
+.hero-grid {
+  position: relative;
+}
+
+.hero-grid::before {
+  content: '';
+  position: absolute;
+  inset: -24px -16px;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(2px 2px at 4% 12%, #F5F5F5 99%, transparent 100%),
+    radial-gradient(2px 2px at 14% 78%, #D4FF3F 99%, transparent 100%),
+    radial-gradient(2px 2px at 26% 6%, #D4FF3F 99%, transparent 100%),
+    radial-gradient(2px 2px at 38% 88%, #F5F5F5 99%, transparent 100%),
+    radial-gradient(2px 2px at 47% 22%, #D4FF3F 99%, transparent 100%),
+    radial-gradient(2px 2px at 62% 8%, #F5F5F5 99%, transparent 100%),
+    radial-gradient(2px 2px at 94% 16%, #D4FF3F 99%, transparent 100%),
+    radial-gradient(2px 2px at 88% 92%, #F5F5F5 99%, transparent 100%);
+  opacity: 0.65;
+}
+
+[data-theme="light"] .hero-grid::before {
+  background-image:
+    radial-gradient(2px 2px at 4% 12%, #0A0A0A 99%, transparent 100%),
+    radial-gradient(2px 2px at 14% 78%, #82AD16 99%, transparent 100%),
+    radial-gradient(2px 2px at 26% 6%, #0A0A0A 99%, transparent 100%),
+    radial-gradient(2px 2px at 47% 22%, #82AD16 99%, transparent 100%),
+    radial-gradient(2px 2px at 94% 16%, #0A0A0A 99%, transparent 100%);
+  opacity: 0.35;
+}
+
+.hero-left,
+.hero-right {
+  position: relative;
+  z-index: 1;
 }
 
 .kpi-label,
