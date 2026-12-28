@@ -6,6 +6,8 @@
   let landingPage = 'home'; // 'home' | 'features' | 'how' | 'login' | 'signup' | 'set-password'
   let landingPreviewDay = 2; // 0..6 (Wed=2 peak day default)
   let openFaqIdx = 0;
+  let mobileMenuOpen = false;
+  const THREE_DOTS_SVG = '<svg width="18" height="18" viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="2" width="4" height="4" fill="currentColor"/><rect x="7" y="7" width="4" height="4" fill="currentColor"/><rect x="7" y="12" width="4" height="4" fill="currentColor"/></svg>';
   let lastTypedHeroKey = '';
   let heroTypeTimer = null;
   let revealObserver = null;
@@ -748,31 +750,62 @@
       <div class="landing-shell">
         <div class="landing-container">
           <!-- Top Navigation -->
-          <nav class="landing-nav">
-            <div class="brand-lockup" data-landing-page="home">
-              ${window.PixelIcons.renderBellLogo(40)}
-              <span class="brand-wordmark">Notiva</span>
-            </div>
-
-            <div class="landing-nav-pages" role="navigation" aria-label="Site sections">
-              <button type="button" class="nav-page-link nav-dl-link" data-go-downloads>${ic('download', 14)}<span>${escapeHtml(t.navDownloads)}</span></button>
-              <button type="button" class="nav-page-link ${landingPage === 'features' ? 'active' : ''}" data-landing-page="features">${escapeHtml(t.navFeatures)}</button>
-              <button type="button" class="nav-page-link ${landingPage === 'how' ? 'active' : ''}" data-landing-page="how">${escapeHtml(t.howHeading)}</button>
-            </div>
-
-            <div class="landing-nav-actions">
-              ${renderThemeToggleButton(state, t)}
-
-              <div class="pill-switch" role="group" aria-label="Language">
-                <button class="pill-switch-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ</button>
-                <button class="pill-switch-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU</button>
-                <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
+          <div class="landing-nav-wrap">
+            <nav class="landing-nav">
+              <div class="brand-lockup" data-landing-page="home">
+                ${window.PixelIcons.renderBellLogo(38)}
+                <span class="brand-wordmark">Notiva</span>
               </div>
 
-              <button type="button" class="nav-login-link" data-open-auth="login">${escapeHtml(t.navLogin)}</button>
-              <button class="btn btn-laym btn-sm" data-open-auth="signup">${escapeHtml(t.navStart)}</button>
-            </div>
-          </nav>
+              <div class="landing-nav-pages" role="navigation" aria-label="Site sections">
+                <button type="button" class="nav-page-link nav-dl-link" data-go-downloads>${ic('download', 14)}<span>${escapeHtml(t.navDownloads)}</span></button>
+                <button type="button" class="nav-page-link ${landingPage === 'features' ? 'active' : ''}" data-landing-page="features">${escapeHtml(t.navFeatures)}</button>
+                <button type="button" class="nav-page-link ${landingPage === 'how' ? 'active' : ''}" data-landing-page="how">${escapeHtml(t.howHeading)}</button>
+              </div>
+
+              <div class="landing-nav-actions">
+                ${renderThemeToggleButton(state, t)}
+
+                <div class="pill-switch" role="group" aria-label="Language">
+                  <button class="pill-switch-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ</button>
+                  <button class="pill-switch-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU</button>
+                  <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
+                </div>
+
+                <button type="button" class="nav-login-link" data-open-auth="login">${escapeHtml(t.navLogin)}</button>
+                <button class="btn btn-laym btn-sm" data-open-auth="signup">${escapeHtml(t.navStart)}</button>
+              </div>
+
+              <div class="mobile-nav-right">
+                <button class="btn btn-laym btn-sm mobile-cta-sm" data-open-auth="signup">${escapeHtml(t.navStart)}</button>
+                <button type="button" class="icon-sq-btn mobile-dots-btn ${mobileMenuOpen ? 'is-open' : ''}" data-toggle-mobile-menu aria-label="Menu" aria-expanded="${mobileMenuOpen}">
+                  ${THREE_DOTS_SVG}
+                </button>
+              </div>
+            </nav>
+
+            ${mobileMenuOpen ? `
+              <div class="mobile-menu-drawer">
+                <div class="mobile-menu-links">
+                  <button type="button" class="mobile-menu-item" data-go-downloads>${ic('download', 16)}<span>${escapeHtml(t.navDownloads)}</span></button>
+                  <button type="button" class="mobile-menu-item ${landingPage === 'features' ? 'active' : ''}" data-landing-page="features">${ic('sparkle', 16)}<span>${escapeHtml(t.navFeatures)}</span></button>
+                  <button type="button" class="mobile-menu-item ${landingPage === 'how' ? 'active' : ''}" data-landing-page="how">${ic('rocket', 16)}<span>${escapeHtml(t.howHeading)}</span></button>
+                </div>
+                <div class="mobile-menu-controls">
+                  ${renderThemeToggleButton(state, t)}
+                  <div class="pill-switch" role="group" aria-label="Language">
+                    <button class="pill-switch-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ</button>
+                    <button class="pill-switch-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU</button>
+                    <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
+                  </div>
+                </div>
+                <div class="mobile-menu-auth">
+                  <button type="button" class="btn btn-white btn-sm" data-open-auth="login">${escapeHtml(t.navLogin)}</button>
+                  <button type="button" class="btn btn-laym btn-sm" data-open-auth="signup">${escapeHtml(t.navStart)}</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
 
           ${pageContentHtml}
         </div>
@@ -906,7 +939,41 @@
 
                     ${(isGuest || (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local')) ? '' : `<button class="icon-sq-btn" id="btnLogout" title="${t.signOut}">${ic('logout', 17)}</button>`}
                   </div>
+
+                  <div class="mobile-dash-right">
+                    ${isGuest
+                      ? `<button class="btn btn-malina btn-sm mobile-cta-sm" data-open-auth="login"><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
+                      : `<div class="user-chip" title="${escapeHtml(u.email || 'Notiva')}">
+                           <span class="user-avatar" style="background:${u.avatarBg || '#D4FF3F'};color:#0A0A0A">${avatarHtml}</span>
+                         </div>`
+                    }
+                    <button type="button" class="icon-sq-btn mobile-dots-btn ${mobileMenuOpen ? 'is-open' : ''}" data-toggle-mobile-menu aria-label="Menu" aria-expanded="${mobileMenuOpen}">
+                      ${THREE_DOTS_SVG}
+                    </button>
+                  </div>
                 </div>
+
+                ${mobileMenuOpen ? `
+                  <div class="mobile-dash-drawer">
+                    <div class="mobile-menu-controls">
+                      ${renderThemeToggleButton(state, t)}
+                      <div class="pill-switch">
+                        <button class="pill-switch-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ</button>
+                        <button class="pill-switch-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU</button>
+                        <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
+                      </div>
+                    </div>
+                    <div class="mobile-menu-auth">
+                      <button type="button" class="btn btn-white btn-sm" id="btnOpenSettings">${ic('settings', 15)}<span>${escapeHtml(t.settings)}</span></button>
+                      ${isGuest
+                        ? `<button type="button" class="btn btn-white btn-sm" data-exit-demo>${escapeHtml(t.exitDemoBtn)}</button>`
+                        : (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local')
+                          ? `<button type="button" class="btn btn-malina btn-sm" data-open-auth="login">${escapeHtml(t.saveWithGoogle)}</button>`
+                          : `<button type="button" class="btn btn-white btn-sm" id="btnLogout">${ic('logout', 15)}<span>${escapeHtml(t.signOut)}</span></button>`
+                      }
+                    </div>
+                  </div>
+                ` : ''}
               </div>
             </div>
           </div>
@@ -2171,6 +2238,19 @@
     root.addEventListener('click', (e) => {
       const t = getT();
 
+      // Mobile 3-Dot Menu Toggle
+      if (e.target.closest('[data-toggle-mobile-menu]')) {
+        e.preventDefault();
+        mobileMenuOpen = !mobileMenuOpen;
+        render();
+        return;
+      }
+
+      // Close mobile menu when clicking outside drawer
+      if (mobileMenuOpen && !e.target.closest('.mobile-menu-drawer') && !e.target.closest('.mobile-dash-drawer')) {
+        mobileMenuOpen = false;
+      }
+
       // Pet the Orange Cat
       const petBtn = e.target.closest('[data-pet-cat]');
       if (petBtn) {
@@ -2191,6 +2271,7 @@
       const openAuthBtn = e.target.closest('[data-open-auth]');
       if (openAuthBtn) {
         e.preventDefault();
+        mobileMenuOpen = false;
         openAuthModal(openAuthBtn.dataset.openAuth || 'login');
         return;
       }
@@ -2263,6 +2344,7 @@
       const pageTrigger = e.target.closest('[data-landing-page]');
       if (pageTrigger) {
         e.preventDefault();
+        mobileMenuOpen = false;
         navigateLandingPage(pageTrigger.dataset.landingPage);
         return;
       }
@@ -2270,6 +2352,7 @@
       // Jump straight to Downloads section on Home
       if (e.target.closest('[data-go-downloads]')) {
         e.preventDefault();
+        mobileMenuOpen = false;
         if (landingPage !== 'home') {
           landingPage = 'home';
           revealedKeys.clear();
@@ -2352,6 +2435,8 @@
 
       // Open Settings
       if (e.target.closest('#btnOpenSettings')) {
+        mobileMenuOpen = false;
+        render();
         openModal('settingsModal');
         return;
       }
