@@ -14,8 +14,8 @@
     checked: false,
     configured: false,
     authenticated: false,
-    publicOrigin: 'https://notiva.trqsh.uz',
-    callbackUrl: 'https://notiva.trqsh.uz/api/auth/google/callback',
+    publicOrigin: 'https://notiva.noty.uz',
+    callbackUrl: 'https://notiva.noty.uz/api/auth/google/callback',
     user: null
   };
 
@@ -1746,8 +1746,8 @@
         checked: true,
         configured: !!info.configured,
         authenticated: !!info.authenticated,
-        publicOrigin: info.publicOrigin || 'https://notiva.trqsh.uz',
-        callbackUrl: info.callbackUrl || 'https://notiva.trqsh.uz/api/auth/google/callback',
+        publicOrigin: info.publicOrigin || 'https://notiva.noty.uz',
+        callbackUrl: info.callbackUrl || 'https://notiva.noty.uz/api/auth/google/callback',
         user: info.user || null
       };
 

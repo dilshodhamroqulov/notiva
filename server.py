@@ -56,7 +56,7 @@ class NotivaState:
 
     def load_oauth_config(self) -> dict:
         cfg = {
-            "publicOrigin": "https://notiva.trqsh.uz",
+            "publicOrigin": "https://notiva.noty.uz",
             "callbackPath": "/api/auth/google/callback",
             "clientId": os.environ.get("GOOGLE_CLIENT_ID", ""),
             "clientSecret": os.environ.get("GOOGLE_CLIENT_SECRET", ""),
@@ -145,12 +145,12 @@ def make_handler(app_state: NotivaState):
             return {k: morsel.value for k, morsel in c.items()}
 
         def _resolve_origin(self, cfg: dict) -> str:
-            public_origin = str(cfg.get("publicOrigin", "https://notiva.trqsh.uz")).rstrip("/")
+            public_origin = str(cfg.get("publicOrigin", "https://notiva.noty.uz")).rstrip("/")
             fwd_host = self.headers.get("X-Forwarded-Host", "").split(",")[0].strip()
             host = fwd_host or self.headers.get("Host", "").strip()
             lower_host = host.lower()
 
-            if lower_host == "notiva.trqsh.uz" or lower_host.endswith(".trqsh.uz"):
+            if lower_host == "notiva.noty.uz" or lower_host.endswith(".noty.uz"):
                 return f"https://{host}"
             if lower_host.startswith("localhost:") or lower_host == "localhost" or lower_host.startswith("127.0.0.1"):
                 return f"http://{host}"
@@ -312,7 +312,7 @@ def make_handler(app_state: NotivaState):
             client_id = str(cfg.get("clientId", "")).strip()
             client_secret = str(cfg.get("clientSecret", "")).strip()
             callback_path = str(cfg.get("callbackPath", "/api/auth/google/callback")).strip()
-            public_origin = str(cfg.get("publicOrigin", "https://notiva.trqsh.uz")).rstrip("/")
+            public_origin = str(cfg.get("publicOrigin", "https://notiva.noty.uz")).rstrip("/")
             origin = self._resolve_origin(cfg)
             is_https = origin.lower().startswith("https://")
             is_configured = bool(client_id and client_secret)

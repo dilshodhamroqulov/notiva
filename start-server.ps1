@@ -82,8 +82,8 @@ public class NotivaAuthServer {
         var listener = new TcpListener(IPAddress.Any, port);
         listener.Start();
         Console.WriteLine("Notiva full OAuth + multi-threaded server running at http://localhost:" + port + "/");
-        Console.WriteLine("Public origin: https://notiva.trqsh.uz");
-        Console.WriteLine("Google callback URL: https://notiva.trqsh.uz/api/auth/google/callback");
+        Console.WriteLine("Public origin: https://notiva.noty.uz");
+        Console.WriteLine("Google callback URL: https://notiva.noty.uz/api/auth/google/callback");
 
         while (true) {
             var client = listener.AcceptTcpClient();
@@ -99,7 +99,7 @@ public class NotivaAuthServer {
 
     private static Dictionary<string, object> LoadOAuthConfig() {
         var cfg = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-        cfg["publicOrigin"] = "https://notiva.trqsh.uz";
+        cfg["publicOrigin"] = "https://notiva.noty.uz";
         cfg["callbackPath"] = "/api/auth/google/callback";
         cfg["clientId"] = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID") ?? "";
         cfg["clientSecret"] = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET") ?? "";
@@ -210,7 +210,7 @@ public class NotivaAuthServer {
         }
 
         string lowerHost = host.ToLowerInvariant();
-        if (lowerHost == "notiva.trqsh.uz" || lowerHost.EndsWith(".trqsh.uz")) {
+        if (lowerHost == "notiva.noty.uz" || lowerHost.EndsWith(".noty.uz")) {
             return "https://" + host;
         }
         if (lowerHost.StartsWith("localhost:") || lowerHost == "localhost" || lowerHost.StartsWith("127.0.0.1:")) {

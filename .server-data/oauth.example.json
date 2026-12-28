@@ -1,7 +1,7 @@
 {
-  "publicOrigin": "https://notiva.trqsh.uz",
+  "publicOrigin": "https://notiva.noty.uz",
   "callbackPath": "/api/auth/google/callback",
-  "redirectUri": "https://notiva.trqsh.uz/api/auth/google/callback",
+  "redirectUri": "https://notiva.noty.uz/api/auth/google/callback",
   "projectId": "your-google-cloud-project-id",
   "clientId": "YOUR_CLIENT_ID.apps.googleusercontent.com",
   "clientSecret": "YOUR_CLIENT_SECRET"
