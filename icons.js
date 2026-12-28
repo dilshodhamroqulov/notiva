@@ -267,7 +267,7 @@
   function renderBellLogo(size = 38) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges" class="notiva-logo-svg" aria-hidden="true">
       <rect x="4" y="5" width="24" height="22" fill="#102A43"/>
-      <rect x="5" y="6" width="22" height="3" fill="#C8102E"/>
+      <rect x="5" y="6" width="22" height="3" fill="#D4FF3F"/>
       <rect x="5" y="9" width="22" height="1" fill="#102A43"/>
       <rect x="5" y="10" width="22" height="16" fill="#E9F8F6"/>
       <rect x="7" y="3" width="3" height="5" fill="#102A43"/>
@@ -296,11 +296,11 @@
       <rect x="21" y="28" width="7" height="1" fill="#102A43"/>
       <rect x="22" y="29" width="5" height="1" fill="#102A43"/>
       <rect x="23" y="30" width="3" height="1" fill="#102A43"/>
-      <rect x="22" y="20" width="5" height="1" fill="#B8EF43"/>
-      <rect x="20" y="21" width="9" height="5" fill="#B8EF43"/>
-      <rect x="21" y="26" width="7" height="2" fill="#B8EF43"/>
-      <rect x="22" y="28" width="5" height="1" fill="#B8EF43"/>
-      <rect x="23" y="29" width="3" height="1" fill="#B8EF43"/>
+      <rect x="22" y="20" width="5" height="1" fill="#D4FF3F"/>
+      <rect x="20" y="21" width="9" height="5" fill="#D4FF3F"/>
+      <rect x="21" y="26" width="7" height="2" fill="#D4FF3F"/>
+      <rect x="22" y="28" width="5" height="1" fill="#D4FF3F"/>
+      <rect x="23" y="29" width="3" height="1" fill="#D4FF3F"/>
       <rect x="22" y="24" width="1" height="1" fill="#102A43"/>
       <rect x="23" y="25" width="1" height="1" fill="#102A43"/>
       <rect x="24" y="26" width="1" height="1" fill="#102A43"/>
@@ -341,8 +341,8 @@
         <!-- Upper torso + head (gentle pixel idle breathing) -->
         <g class="cat-upper">
           <!-- Cozy collar + Laym bell + torso -->
-          <rect x="4" y="11" width="8" height="1" fill="#C8102E"/>
-          <rect x="7" y="11" width="2" height="1" fill="#B8EF43" class="cat-bell"/>
+          <rect x="4" y="11" width="8" height="1" fill="#D4FF3F"/>
+          <rect x="7" y="11" width="2" height="1" fill="#D4FF3F" class="cat-bell"/>
           <rect x="3" y="11" width="1" height="3" fill="#102A43"/>
           <rect x="12" y="11" width="1" height="3" fill="#102A43"/>
           <rect x="4" y="12" width="8" height="2" fill="#FF8C2E"/>
@@ -415,7 +415,7 @@
             </g>
 
             <!-- Cute Malina pink nose & tiny smile -->
-            <rect x="7" y="8" width="2" height="1" fill="#C8102E"/>
+            <rect x="7" y="8" width="2" height="1" fill="#D4FF3F"/>
             <rect x="7" y="9" width="1" height="1" fill="#102A43"/>
             <rect x="8" y="9" width="1" height="1" fill="#102A43"/>
 
@@ -427,12 +427,12 @@
 
       <!-- Floating Pixel Heart & Laym Sparkle FX (appears on pet or habit completion) -->
       <g class="cat-fx">
-        <rect x="12" y="0" width="1" height="1" fill="#C8102E"/>
-        <rect x="14" y="0" width="1" height="1" fill="#C8102E"/>
-        <rect x="12" y="1" width="3" height="1" fill="#C8102E"/>
+        <rect x="12" y="0" width="1" height="1" fill="#D4FF3F"/>
+        <rect x="14" y="0" width="1" height="1" fill="#D4FF3F"/>
+        <rect x="12" y="1" width="3" height="1" fill="#D4FF3F"/>
         <rect x="12" y="1" width="1" height="1" fill="#FF7EB3"/>
-        <rect x="13" y="2" width="1" height="1" fill="#C8102E"/>
-        <rect x="1" y="1" width="1" height="1" fill="#B8EF43"/>
+        <rect x="13" y="2" width="1" height="1" fill="#D4FF3F"/>
+        <rect x="1" y="1" width="1" height="1" fill="#D4FF3F"/>
       </g>
     </svg>`;
   }

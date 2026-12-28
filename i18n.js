@@ -198,7 +198,7 @@ window.I18N = {
           : `${day} (${pct}%) — dam olish va yengilroq odatlar uchun qulay kun.`,
       energyTitle: 'Kun qismlari bo‘yicha energiya taqsimoti',
       energySlots: [
-        { label: 'Ertalab (06:00 – 12:00)', pct: 58, color: '#B8EF43' },
+        { label: 'Ertalab (06:00 – 12:00)', pct: 58, color: '#D4FF3F' },
         { label: 'Kunduzi (12:00 – 17:00)', pct: 29, color: '#56CCF2' },
         { label: 'Kechqurun (17:00 – 23:00)', pct: 13, color: '#FFB088' }
       ],
@@ -210,10 +210,10 @@ window.I18N = {
       audienceHeading: 'Notiva kimlar uchun yaratilgan?',
       audienceSub: 'Maqsadingiz qanday bo‘lishidan qat’i nazar, kundalik intizomni oson va zavqli qiladi.',
       personas: [
-        { icon: 'book', bg: '#B8EF43', title: 'Talabalar & Abituriyentlar', desc: 'IELTS, DTM yoki kodlash darslarini har kuni belgilab, imtihongacha uzluksiz seriya yig‘ing.' },
+        { icon: 'book', bg: '#D4FF3F', title: 'Talabalar & Abituriyentlar', desc: 'IELTS, DTM yoki kodlash darslarini har kuni belgilab, imtihongacha uzluksiz seriya yig‘ing.' },
         { icon: 'laptop', bg: '#56CCF2', title: 'Dasturchilar & Frilanserlar', desc: 'Chuqur fokus bloklarini soatbay rejalashtiring va qaysi kunlarda unumdorligingiz eng yuqori ekanini ko‘ring.' },
         { icon: 'run', bg: '#FFB088', title: 'Sport & Sog‘lom turmush', desc: 'Erta uyg‘onish, suv balansi, mashg‘ulotlar va 23:00 uyqu rejimini bitta jadvalda nazorat qiling.' },
-        { icon: 'rocket', bg: '#C8102E', title: 'Tadbirkorlar & Ijodkorlar', desc: 'Uchrashuvlar, loyiha bosqichlari va kunlik xulosalarni tartibli olib boring.' }
+        { icon: 'rocket', bg: '#D4FF3F', title: 'Tadbirkorlar & Ijodkorlar', desc: 'Uchrashuvlar, loyiha bosqichlari va kunlik xulosalarni tartibli olib boring.' }
       ],
       reviewsHeading: 'Foydalanuvchilar taassurotlari',
       reviews: [
@@ -227,7 +227,7 @@ window.I18N = {
       downloadsNote: 'Barcha ilovalar oflayn shriftlar va lokal xotira bilan jihozlangan — internet o‘chgan paytda ham odatlar, jadval va tahlil to‘liq ishlaydi.',
       downloadCards: [
         {
-          icon: 'android', bg: '#B8EF43', btnCls: 'btn-laym',
+          icon: 'android', bg: '#D4FF3F', btnCls: 'btn-laym',
           title: 'Android',
           sub: 'Android 7.0+ • Internetsiz to‘liq ishlaydi',
           meta: 'v1.0 • 186 KB • Imzolangan APK',
@@ -286,7 +286,7 @@ window.I18N = {
       statChips: ['31 kunlik matritsa', 'Du–Ya effektivlik', 'Avto-sinxron jadval', '100% oflayn PWA'],
       deepFeatures: [
         {
-          icon: 'grid', bg: '#B8EF43',
+          icon: 'grid', bg: '#D4FF3F',
           title: 'Oylik Odatlar Matritsasi',
           desc: 'Har oyning barcha kunlari 5 haftalik rang kodli ustunlarda ko‘rinadi — progress va seriyalarni bir nigohda nazorat qiling.',
           points: ['Bir bosishda belgilash va "Bugunga o‘tish" tugmasi', 'Har bir odat uchun maqsad, bajarildi, qoldi va progress %', 'Joriy va eng uzun ketma-ket seriya (Streak) hisobi']
@@ -304,7 +304,7 @@ window.I18N = {
           points: ['Haftaning eng kuchli va diqqat talab qiluvchi kunlari reytingi', 'Oylik faollik issiqlik xaritasi — kunni bosib jadvalga o‘ting', 'Ma’lumotlaringiz asosida avtomatik aqlli tavsiyalar']
         },
         {
-          icon: 'chart', bg: '#C8102E',
+          icon: 'chart', bg: '#D4FF3F',
           title: 'Interaktiv Grafiklar & KPI',
           desc: '31 kunlik dinamika chizig‘i, haftalik taqqoslash ustunlari va yarim aylana samaradorlik spidometri real vaqtda yangilanadi.',
           points: ['Har bir kun ustiga borganda/bosganda aniq foiz ko‘rinadi', 'Top-10 odatlar bo‘yicha ulush diagrammasi', 'O‘tgan hafta bilan o‘sish dinamikasi taqqoslashi']
@@ -652,7 +652,7 @@ window.I18N = {
           : `${day} (${pct}%) — отличный день для отдыха и лёгкой рутины.`,
       energyTitle: 'Распределение энергии в течение дня',
       energySlots: [
-        { label: 'Утро (06:00 – 12:00)', pct: 58, color: '#B8EF43' },
+        { label: 'Утро (06:00 – 12:00)', pct: 58, color: '#D4FF3F' },
         { label: 'День (12:00 – 17:00)', pct: 29, color: '#56CCF2' },
         { label: 'Вечер (17:00 – 23:00)', pct: 13, color: '#FFB088' }
       ],
@@ -664,10 +664,10 @@ window.I18N = {
       audienceHeading: 'Для кого создана Notiva?',
       audienceSub: 'Независимо от ваших целей, Notiva делает ежедневную дисциплину лёгкой и приятной.',
       personas: [
-        { icon: 'book', bg: '#B8EF43', title: 'Студенты и абитуриенты', desc: 'Отмечайте IELTS, учёбу и практику каждый день — собирайте непрерывную серию до экзаменов.' },
+        { icon: 'book', bg: '#D4FF3F', title: 'Студенты и абитуриенты', desc: 'Отмечайте IELTS, учёбу и практику каждый день — собирайте непрерывную серию до экзаменов.' },
         { icon: 'laptop', bg: '#56CCF2', title: 'Разработчики и фрилансеры', desc: 'Планируйте блоки глубокого фокуса по часам и находите свои самые продуктивные дни.' },
         { icon: 'run', bg: '#FFB088', title: 'Спорт и здоровье', desc: 'Ранний подъём, баланс воды, тренировки и сон в 23:00 в одной удобной системе.' },
-        { icon: 'rocket', bg: '#C8102E', title: 'Предприниматели и авторы', desc: 'Держите встречи, этапы проектов и итоги дня под полным контролем.' }
+        { icon: 'rocket', bg: '#D4FF3F', title: 'Предприниматели и авторы', desc: 'Держите встречи, этапы проектов и итоги дня под полным контролем.' }
       ],
       reviewsHeading: 'Что говорят пользователи',
       reviews: [
@@ -681,7 +681,7 @@ window.I18N = {
       downloadsNote: 'Все приложения содержат встроенные шрифты и локальное хранилище — привычки, расписание и аналитика работают даже в авиарежиме.',
       downloadCards: [
         {
-          icon: 'android', bg: '#B8EF43', btnCls: 'btn-laym',
+          icon: 'android', bg: '#D4FF3F', btnCls: 'btn-laym',
           title: 'Android',
           sub: 'Android 7.0+ • Полностью офлайн',
           meta: 'v1.0 • 186 KB • Подписанный APK',
@@ -740,7 +740,7 @@ window.I18N = {
       statChips: ['Матрица на 31 день', 'Эффективность Пн–Вс', 'Авто-синхронизация', 'Офлайн PWA'],
       deepFeatures: [
         {
-          icon: 'grid', bg: '#B8EF43',
+          icon: 'grid', bg: '#D4FF3F',
           title: 'Месячная матрица привычек',
           desc: 'Все дни месяца разделены на 5 цветовых недель — следите за прогрессом и сериями одним взглядом.',
           points: ['Отметка в 1 клик и кнопка «К сегодня»', 'Цель, выполнено, осталось и прогресс в %', 'Подсчёт текущей и лучшей серии (Streak)']
@@ -758,7 +758,7 @@ window.I18N = {
           points: ['Рейтинг дней недели (Пн–Вс) и пиковые даты', 'Интерактивная тепловая карта месяца', 'Умные персональные рекомендации']
         },
         {
-          icon: 'chart', bg: '#C8102E',
+          icon: 'chart', bg: '#D4FF3F',
           title: 'Интерактивные графики и KPI',
           desc: 'Линия динамики за 31 день, сравнение недель и спидометр средней эффективности обновляются мгновенно.',
           points: ['Точный процент при наведении или нажатии на день', 'Диаграмма ТОП-10 привычек месяца', 'Сравнение темпа с прошлой неделей']
@@ -1106,7 +1106,7 @@ window.I18N = {
           : `${day} (${pct}%) works best for lighter routines and recharging.`,
       energyTitle: 'Daily Peak Energy Split',
       energySlots: [
-        { label: 'Morning (06:00 – 12:00)', pct: 58, color: '#B8EF43' },
+        { label: 'Morning (06:00 – 12:00)', pct: 58, color: '#D4FF3F' },
         { label: 'Afternoon (12:00 – 17:00)', pct: 29, color: '#56CCF2' },
         { label: 'Evening (17:00 – 23:00)', pct: 13, color: '#FFB088' }
       ],
@@ -1118,10 +1118,10 @@ window.I18N = {
       audienceHeading: 'Who is Notiva built for?',
       audienceSub: 'Whatever your goals are, Notiva turns daily discipline into a visual, rewarding routine.',
       personas: [
-        { icon: 'book', bg: '#B8EF43', title: 'Students & Learners', desc: 'Track exam prep, IELTS, and coding practice daily to build unbroken study streaks.' },
+        { icon: 'book', bg: '#D4FF3F', title: 'Students & Learners', desc: 'Track exam prep, IELTS, and coding practice daily to build unbroken study streaks.' },
         { icon: 'laptop', bg: '#56CCF2', title: 'Developers & Freelancers', desc: 'Time-block deep work sessions and spot the exact weekdays your output peaks.' },
         { icon: 'run', bg: '#FFB088', title: 'Fitness & Wellness', desc: 'Keep early wake-ups, hydration, workouts, and sleep schedules aligned in one grid.' },
-        { icon: 'rocket', bg: '#C8102E', title: 'Founders & Creators', desc: 'Manage weekly meetings, milestones, and daily reflections without clutter.' }
+        { icon: 'rocket', bg: '#D4FF3F', title: 'Founders & Creators', desc: 'Manage weekly meetings, milestones, and daily reflections without clutter.' }
       ],
       reviewsHeading: 'What early users say',
       reviews: [
@@ -1135,7 +1135,7 @@ window.I18N = {
       downloadsNote: 'Every build bundles local fonts and persistent device storage so habits, schedules, and analytics work smoothly even in Airplane Mode.',
       downloadCards: [
         {
-          icon: 'android', bg: '#B8EF43', btnCls: 'btn-laym',
+          icon: 'android', bg: '#D4FF3F', btnCls: 'btn-laym',
           title: 'Android',
           sub: 'Android 7.0+ • Full offline APK',
           meta: 'v1.0 • 186 KB • Signed APK',
@@ -1194,7 +1194,7 @@ window.I18N = {
       statChips: ['31-Day Matrix', 'Mon–Sun Analytics', 'Auto-Sync Schedule', 'Offline PWA'],
       deepFeatures: [
         {
-          icon: 'grid', bg: '#B8EF43',
+          icon: 'grid', bg: '#D4FF3F',
           title: 'Monthly Habit Matrix',
           desc: 'Track all 31 days across 5 color-coded weekly columns with instant streaks and goal progress.',
           points: ['One-tap checkboxes & "Jump to Today" shortcut', 'Per-habit goal, completed, remaining, and % bar', 'Current & all-time longest streak tracking']
@@ -1212,7 +1212,7 @@ window.I18N = {
           points: ['Mon–Sun effectiveness bars & monthly peak date', 'Interactive monthly heatmap — tap any day to open its schedule', 'Automated personal insights & momentum tracking']
         },
         {
-          icon: 'chart', bg: '#C8102E',
+          icon: 'chart', bg: '#D4FF3F',
           title: 'Interactive Charts & KPIs',
           desc: '31-day trend line, weekly Laym vs Malina comparison, and semicircle average gauge update live.',
           points: ['Tap or hover any day on the chart for exact stats', 'Top-10 habit distribution donut chart', 'Week-over-week growth tracking']

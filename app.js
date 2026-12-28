@@ -221,13 +221,13 @@
   const PIXEL_TICK_SVG = '<svg width="11" height="11" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="6" width="2" height="2" fill="currentColor"/><rect x="3" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="4" width="2" height="2" fill="currentColor"/><rect x="9" y="2" width="2" height="2" fill="currentColor"/></svg>';
 
   const LANDING_BLOCKS = [
-    { id: 'b1', col: 2, row: '2/span 2', bg: '#B8EF43', fg: '#102A43', titles: { uz: 'Dizayn', ru: 'Дизайн', en: 'Design' }, time: '09:00' },
-    { id: 'b2', col: 3, row: '3/span 1', bg: '#D9162B', fg: '#FFFFFF', titles: { uz: 'Ingliz tili', ru: 'Английский', en: 'English' }, time: '10:00' },
-    { id: 'b3', col: 4, row: '2/span 1', bg: '#56CCF2', fg: '#102A43', titles: { uz: 'Sport', ru: 'Спорт', en: 'Sport' }, time: '09:00' },
-    { id: 'b4', col: 5, row: '4/span 2', bg: '#FFB088', fg: '#102A43', titles: { uz: 'Jamoa', ru: 'Команда', en: 'Team' }, time: '11:00' },
-    { id: 'b5', col: 6, row: '3/span 2', bg: '#B8EF43', fg: '#102A43', titles: { uz: 'Loyiha', ru: 'Проект', en: 'Project' }, time: '10:00' },
-    { id: 'b6', col: 2, row: '6/span 2', bg: '#56CCF2', fg: '#102A43', titles: { uz: 'O‘qish', ru: 'Чтение', en: 'Reading' }, time: '13:00' },
-    { id: 'b7', col: 4, row: '5/span 2', bg: '#D9162B', fg: '#FFFFFF', titles: { uz: 'Kod', ru: 'Код', en: 'Code' }, time: '12:00' }
+    { id: 'b1', col: 2, row: '2/span 2', bg: '#D4FF3F', fg: '#0A0A0A', titles: { uz: 'Dizayn', ru: 'Дизайн', en: 'Design' }, time: '09:00' },
+    { id: 'b2', col: 3, row: '3/span 1', bg: '#F5F5F5', fg: '#0A0A0A', titles: { uz: 'Ingliz tili', ru: 'Английский', en: 'English' }, time: '10:00' },
+    { id: 'b3', col: 4, row: '2/span 1', bg: '#262F16', fg: '#D4FF3F', titles: { uz: 'Sport', ru: 'Спорт', en: 'Sport' }, time: '09:00' },
+    { id: 'b4', col: 5, row: '4/span 2', bg: '#A6D42B', fg: '#0A0A0A', titles: { uz: 'Jamoa', ru: 'Команда', en: 'Team' }, time: '11:00' },
+    { id: 'b5', col: 6, row: '3/span 2', bg: '#D4FF3F', fg: '#0A0A0A', titles: { uz: 'Loyiha', ru: 'Проект', en: 'Project' }, time: '10:00' },
+    { id: 'b6', col: 2, row: '6/span 2', bg: '#262F16', fg: '#D4FF3F', titles: { uz: 'O‘qish', ru: 'Чтение', en: 'Reading' }, time: '13:00' },
+    { id: 'b7', col: 4, row: '5/span 2', bg: '#F5F5F5', fg: '#0A0A0A', titles: { uz: 'Kod', ru: 'Код', en: 'Code' }, time: '12:00' }
   ];
 
   function getLandingBlockTitle(block, lang) {
@@ -963,7 +963,7 @@
       : escapeHtml(t.insightNeedMoreData);
 
     const isDarkTheme = state.theme === 'dark';
-    const donutPalette = ['#B8EF43', '#56CCF2', '#D9162B', '#FFB088', isDarkTheme ? '#E4E4EC' : '#102A43'];
+    const donutPalette = ['#D4FF3F', '#F5F5F5', '#A6D42B', '#769E1F', isDarkTheme ? '#3F4A24' : '#0A0A0A'];
     const topFive = analytics.topHabits.slice(0, 5);
     const audienceListHtml = topFive.length
       ? topFive.map((h, idx) => `
@@ -2045,7 +2045,7 @@
       }
 
       const isDarkTheme = state.theme === 'dark';
-    const donutPalette = ['#B8EF43', '#56CCF2', '#D9162B', '#FFB088', isDarkTheme ? '#E4E4EC' : '#102A43'];
+    const donutPalette = ['#D4FF3F', '#F5F5F5', '#A6D42B', '#769E1F', isDarkTheme ? '#3F4A24' : '#0A0A0A'];
       const segs = analytics.topHabits.slice(0, 5).map((h, i) => ({
         value: Math.max(1, h.done),
         color: donutPalette[i % donutPalette.length]

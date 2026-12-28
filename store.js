@@ -5,11 +5,11 @@
   const ACCOUNTS_PREFIX = 'notiva_account_data_';
 
   const WEEK_COLORS = [
-    { name: 'laym', main: '#B8EF43', text: '#102A43', soft: 'rgba(184, 239, 67, 0.22)', border: '#102A43', glow: 'rgba(184, 239, 67, 0.35)' },
-    { name: 'osmon', main: '#56CCF2', text: '#102A43', soft: 'rgba(86, 204, 242, 0.2)', border: '#102A43', glow: 'rgba(86, 204, 242, 0.35)' },
-    { name: 'blood', main: '#C8102E', text: '#FFFFFF', soft: 'rgba(200, 16, 46, 0.18)', border: '#102A43', glow: 'rgba(200, 16, 46, 0.34)' },
-    { name: 'shaftoli', main: '#FFB088', text: '#102A43', soft: 'rgba(255, 176, 136, 0.22)', border: '#102A43', glow: 'rgba(255, 176, 136, 0.35)' },
-    { name: 'dengiz', main: '#102A43', text: '#FFFFFF', soft: 'rgba(16, 42, 67, 0.15)', border: '#102A43', glow: 'rgba(16, 42, 67, 0.3)' }
+    { name: 'laym', main: '#D4FF3F', text: '#0A0A0A', soft: 'rgba(212, 255, 63, 0.22)', border: '#0A0A0A', glow: 'rgba(212, 255, 63, 0.35)' },
+    { name: 'olive', main: '#A6D42B', text: '#0A0A0A', soft: 'rgba(166, 212, 43, 0.22)', border: '#0A0A0A', glow: 'rgba(166, 212, 43, 0.32)' },
+    { name: 'white', main: '#F5F5F5', text: '#0A0A0A', soft: 'rgba(245, 245, 245, 0.18)', border: '#0A0A0A', glow: 'rgba(245, 245, 245, 0.28)' },
+    { name: 'moss', main: '#769E1F', text: '#FFFFFF', soft: 'rgba(118, 158, 31, 0.22)', border: '#0A0A0A', glow: 'rgba(118, 158, 31, 0.32)' },
+    { name: 'dengiz', main: '#26262B', text: '#D4FF3F', soft: 'rgba(38, 38, 43, 0.28)', border: '#D4FF3F', glow: 'rgba(212, 255, 63, 0.22)' }
   ];
 
   function pad2(n) {
@@ -507,7 +507,7 @@
         ? (parts[0][0] + parts[1][0]).toUpperCase()
         : name.slice(0, 2).toUpperCase();
 
-      const palette = ['#C8102E', '#56CCF2', '#B8EF43', '#FFB088'];
+      const palette = ['#D4FF3F', '#A6D42B', '#769E1F', '#F5F5F5'];
       const avatarBg = profile.avatarBg || palette[email.length % palette.length];
 
       const userObj = {

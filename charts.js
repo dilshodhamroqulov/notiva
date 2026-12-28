@@ -1,5 +1,5 @@
 // Notiva Pixel Charts using the EXACT 6-color Notiva brand palette
-// (#102A43 Dengiz, #C8102E Malina, #56CCF2 Osmon, #B8EF43 Laym, #FFB088 Shaftoli, #E9F8F6 Muz)
+// (#102A43 Dengiz, #D4FF3F Malina, #56CCF2 Osmon, #D4FF3F Laym, #FFB088 Shaftoli, #E9F8F6 Muz)
 (function () {
   function isDark() {
     return document.documentElement.dataset.theme === 'dark';
@@ -37,15 +37,15 @@
       .join(' ');
     const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
 
-    const gridColor = dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(16, 42, 67, 0.09)';
-    const axisTextColor = dark ? '#7E7E90' : '#536B82';
-    const lineStroke = dark ? '#56CCF2' : '#102A43';
-    const areaColor = '#56CCF2';
-    const pillarFill = dark ? 'rgba(184, 239, 67, 0.16)' : 'rgba(86, 204, 242, 0.22)';
-    const pillarStroke = dark ? '#B8EF43' : '#102A43';
-    const pillBg = dark ? '#FFFFFF' : '#102A43';
-    const pillFg = dark ? '#09090C' : '#FFFFFF';
-    const pillShadow = dark ? '#24242E' : 'rgba(16, 42, 67, 0.18)';
+    const gridColor = dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(10, 10, 10, 0.09)';
+    const axisTextColor = dark ? '#8A8A8A' : '#555B60';
+    const lineStroke = dark ? '#D4FF3F' : '#0A0A0A';
+    const areaColor = '#D4FF3F';
+    const pillarFill = dark ? 'rgba(212, 255, 63, 0.20)' : 'rgba(212, 255, 63, 0.38)';
+    const pillarStroke = dark ? '#D4FF3F' : '#0A0A0A';
+    const pillBg = dark ? '#D4FF3F' : '#0A0A0A';
+    const pillFg = dark ? '#0A0A0A' : '#D4FF3F';
+    const pillShadow = dark ? '#242428' : 'rgba(10, 10, 10, 0.18)';
 
     const gridLines = [0, 25, 50, 75, 100].map((val) => {
       const y = (padT + plotH - (val / 100) * plotH).toFixed(1);
@@ -69,7 +69,7 @@
     const nodesHtml = points.map((p) => {
       const isAct = p.day === activePt.day;
       const sz = isAct ? 8 : 4.5;
-      const fill = isAct ? '#B8EF43' : (dark ? '#56CCF2' : '#C8102E');
+      const fill = isAct ? '#D4FF3F' : (dark ? '#56CCF2' : '#D4FF3F');
       return `<rect x="${(p.x - sz / 2).toFixed(1)}" y="${(p.y - sz / 2).toFixed(1)}" width="${sz}" height="${sz}" rx="2" fill="${fill}" stroke="${dark ? '#09090C' : '#FFFFFF'}" stroke-width="1.5"/>`;
     }).join('');
 
@@ -297,7 +297,7 @@
       const x2 = cx + outerR * Math.cos(rad);
       const y2 = cy - outerR * Math.sin(rad);
       const active = i < filledPills;
-      const color = !active ? inactiveColor : (i < 5 ? '#D9162B' : (i < 11 ? '#56CCF2' : '#B8EF43'));
+      const color = !active ? inactiveColor : (i < 5 ? '#D4FF3F' : (i < 11 ? '#56CCF2' : '#D4FF3F'));
       pillsSvg += `
         <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
               stroke="${color}" stroke-width="10" stroke-linecap="round"/>
@@ -354,7 +354,7 @@
   function renderSegmentedBar(pct) {
     const totalSegs = 10;
     const filledSegs = Math.round((Math.max(0, Math.min(100, pct)) / 100) * totalSegs);
-    const tone = pct >= 75 ? '#B8EF43' : (pct >= 45 ? '#56CCF2' : '#C8102E');
+    const tone = pct >= 75 ? '#D4FF3F' : (pct >= 45 ? '#56CCF2' : '#D4FF3F');
     let html = '<div class="seg-bar">';
     for (let i = 0; i < totalSegs; i++) {
       const active = i < filledSegs;
