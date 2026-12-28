@@ -359,8 +359,8 @@
         }).catch(() => {});
       }
 
-      // 2. Cloud Sync for authenticated Google users (Web cookie OR Native App Bearer token)
-      if (!st.user || st.user.provider !== 'google' || !st.user.verified) return;
+      // 2. Cloud Sync for authenticated users (Google or Email+Password)
+      if (!st.user || (st.user.provider !== 'google' && st.user.provider !== 'password') || !st.user.verified) return;
       if (window.NOTIVA_OFFLINE_APP) {
         if (!st.authToken || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
         fetch(getCloudOrigin() + '/api/user/data', {
@@ -375,7 +375,10 @@
         fetch('/api/user/data', {
           method: 'POST',
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'NotivaApp'
+          },
           body: JSON.stringify(basePayload)
         }).catch(() => {});
       }
@@ -517,8 +520,8 @@
         verified: !!profile.verified
       };
 
-      // Load saved workspace for this Google email if it exists, otherwise start fresh workspace
-      if (email && userObj.provider === 'google') {
+      // Load saved workspace for this account email if it exists, otherwise start fresh workspace
+      if (email && (userObj.provider === 'google' || userObj.provider === 'password')) {
         let loadedExisting = false;
         try {
           const savedRaw = localStorage.getItem(ACCOUNTS_PREFIX + email);

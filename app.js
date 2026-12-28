@@ -3,17 +3,22 @@
   let deferredPwaPrompt = null;
   let hoveredLineDay = null;
   let catCelebrateUntil = 0;
-  let landingPage = 'home'; // 'home' | 'features' | 'how'
+  let landingPage = 'home'; // 'home' | 'features' | 'how' | 'login' | 'signup' | 'set-password'
   let landingPreviewDay = 2; // 0..6 (Wed=2 peak day default)
   let openFaqIdx = 0;
   let lastTypedHeroKey = '';
   let heroTypeTimer = null;
   let revealObserver = null;
   const revealedKeys = new Set();
+  let authNotice = { type: '', message: '' };
+  let authPrefillEmail = '';
+  let pendingPasswordSetupUser = null;
+  let authBusy = false;
   let serverAuthState = {
     checked: false,
     configured: false,
     authenticated: false,
+    needsPasswordSetup: false,
     publicOrigin: 'https://notiva.noty.uz',
     callbackUrl: 'https://notiva.noty.uz/api/auth/google/callback',
     user: null
@@ -21,12 +26,13 @@
 
   function parseLandingHash() {
     const raw = (window.location.hash || '').replace(/^#\/?/, '').toLowerCase();
-    if (raw === 'features' || raw === 'how') return raw;
+    if (['features', 'how', 'login', 'signup', 'set-password'].includes(raw)) return raw;
     return 'home';
   }
 
-  function navigateLandingPage(page) {
-    const valid = ['home', 'features', 'how'].includes(page) ? page : 'home';
+  function navigateLandingPage(page, keepNotice = false) {
+    const valid = ['home', 'features', 'how', 'login', 'signup', 'set-password'].includes(page) ? page : 'home';
+    if (!keepNotice) authNotice = { type: '', message: '' };
     if (landingPage !== valid) {
       revealedKeys.clear();
       lastTypedHeroKey = '';
@@ -732,9 +738,9 @@
             </div>
 
             <div class="landing-nav-pages" role="navigation" aria-label="Site sections">
+              <button type="button" class="nav-page-link" data-go-downloads>${escapeHtml(t.navDownloads)}</button>
               <button type="button" class="nav-page-link ${landingPage === 'features' ? 'active' : ''}" data-landing-page="features">${escapeHtml(t.navFeatures)}</button>
               <button type="button" class="nav-page-link ${landingPage === 'how' ? 'active' : ''}" data-landing-page="how">${escapeHtml(t.howHeading)}</button>
-              <button type="button" class="nav-page-link" data-go-downloads>${escapeHtml(t.navDownloads)}</button>
             </div>
 
             <div class="landing-nav-actions">
@@ -746,8 +752,8 @@
                 <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
               </div>
 
-              <button type="button" class="nav-login-link" data-open-auth>${escapeHtml(t.navLogin)}</button>
-              <button class="btn btn-laym btn-sm" data-open-auth>${escapeHtml(t.navStart)}</button>
+              <button type="button" class="nav-login-link" data-open-auth="login">${escapeHtml(t.navLogin)}</button>
+              <button class="btn btn-laym btn-sm" data-open-auth="signup">${escapeHtml(t.navStart)}</button>
             </div>
           </nav>
 
@@ -771,9 +777,9 @@
               <div class="mega-footer-cols">
                 <div class="mf-col">
                   <div class="mf-col-title">${escapeHtml(t.footerCol1)}</div>
+                  <a href="#downloads" data-go-downloads>${escapeHtml(t.navDownloads)}</a>
                   <a href="#/features" data-landing-page="features">${escapeHtml(t.navFeatures)}</a>
                   <a href="#/how" data-landing-page="how">${escapeHtml(t.howHeading)}</a>
-                  <a href="#downloads" data-go-downloads>${escapeHtml(t.navDownloads)}</a>
                 </div>
 
                 <div class="mf-col">
@@ -1746,25 +1752,44 @@
         checked: true,
         configured: !!info.configured,
         authenticated: !!info.authenticated,
+        needsPasswordSetup: !!info.needsPasswordSetup,
         publicOrigin: info.publicOrigin || 'https://notiva.noty.uz',
         callbackUrl: info.callbackUrl || 'https://notiva.noty.uz/api/auth/google/callback',
         user: info.user || null
       };
 
       const curUser = window.Store.getState().user;
+      if (info.needsPasswordSetup && info.user) {
+        pendingPasswordSetupUser = info.user;
+        if (curUser && curUser.provider !== 'guest') {
+          window.Store.logout();
+        }
+        landingPage = 'set-password';
+        if (window.location.hash !== '#/set-password') {
+          history.replaceState(null, '', '#/set-password');
+        }
+        render();
+        return;
+      }
+
+      pendingPasswordSetupUser = null;
       if (info.authenticated && info.user && info.user.email) {
-        const needsLogin = !curUser || curUser.email !== info.user.email || curUser.provider !== 'google' || !curUser.verified;
+        const provider = info.user.provider || 'password';
+        const needsLogin = !curUser || curUser.email !== info.user.email || curUser.provider !== provider || !curUser.verified;
         if (needsLogin) {
           window.Store.loginWithGoogle({
             sub: info.user.sub,
             name: info.user.name,
             email: info.user.email,
             picture: info.user.picture || '',
-            provider: 'google',
+            provider,
             verified: true
           });
         }
-        // Pull synced cloud workspace from server
+        if (['#/login', '#/signup', '#/set-password'].includes(window.location.hash)) {
+          history.replaceState(null, '', '#/');
+        }
+        // Pull synced cloud workspace from SQLite server
         try {
           const dataRes = await fetch('/api/user/data', { credentials: 'same-origin', cache: 'no-store' });
           if (dataRes.ok) {
@@ -1774,29 +1799,179 @@
             }
           }
         } catch { }
-      } else if (curUser && curUser.provider === 'google') {
+      } else if (curUser && (curUser.provider === 'google' || curUser.provider === 'password')) {
         // Server session no longer valid -> cleanly log out stale client state
         window.Store.logout();
       }
     } catch { }
   }
 
-  function openAuthModal() {
+  function openAuthModal(mode = 'login') {
     stopAppAuthPoll();
     showAuthError('');
-    const demoBtn = document.getElementById('btnEnterGuestDemo');
-    const divider = demoBtn ? demoBtn.previousElementSibling : null;
     if (window.NOTIVA_OFFLINE_APP) {
+      const demoBtn = document.getElementById('btnEnterGuestDemo');
+      const divider = demoBtn ? demoBtn.previousElementSibling : null;
       if (demoBtn) demoBtn.classList.add('hidden');
       if (divider && divider.classList.contains('auth-divider')) divider.classList.add('hidden');
-    } else {
-      if (demoBtn) demoBtn.classList.remove('hidden');
-      if (divider && divider.classList.contains('auth-divider')) divider.classList.remove('hidden');
-      if (!serverAuthState.checked) {
-        bootstrapServerAuth();
-      }
+      openModal('authModal');
+      return;
     }
-    openModal('authModal');
+    const curUser = window.Store.getState().user;
+    if (curUser && curUser.provider === 'guest') {
+      window.Store.logout();
+    }
+    navigateLandingPage(mode === 'signup' ? 'signup' : 'login');
+  }
+
+  function renderAuthPage(state, t, mode) {
+    const ap = t.authPages;
+    const isSignup = mode === 'signup';
+    const isSetPw = mode === 'set-password';
+    const noticeHtml = authNotice.message
+      ? `<div class="auth-page-alert ${authNotice.type === 'warn' ? 'is-warn' : 'is-error'}" role="alert">${escapeHtml(authNotice.message)}</div>`
+      : '';
+
+    let cardBodyHtml = '';
+    if (isSetPw) {
+      const pu = pendingPasswordSetupUser || serverAuthState.user;
+      const initials = pu && pu.name ? pu.name.slice(0, 2).toUpperCase() : 'NV';
+      const avatarHtml = pu && pu.picture
+        ? `<img src="${escapeHtml(pu.picture)}" alt="${escapeHtml(pu.name || '')}" />`
+        : escapeHtml(initials);
+      cardBodyHtml = `
+        <div class="auth-verified-pill">${ic('check', 14)}<span>${escapeHtml(ap.setPwBadge)}</span></div>
+        <h1 class="auth-page-title">${escapeHtml(ap.setPwTitle)}</h1>
+        <p class="auth-page-sub">${escapeHtml(ap.setPwSub)}</p>
+        ${pu ? `
+          <div class="auth-google-profile-chip">
+            <span class="user-avatar" style="background:#C81E5B">${avatarHtml}</span>
+            <div class="auth-profile-meta">
+              <div class="auth-profile-name">${escapeHtml(pu.name || '')}</div>
+              <div class="auth-profile-email">${escapeHtml(pu.email || '')}</div>
+            </div>
+          </div>
+        ` : ''}
+        ${noticeHtml}
+        <form id="authSetPasswordForm" class="auth-page-form" novalidate>
+          <div class="form-group">
+            <label for="authSetPwInput">${escapeHtml(ap.passwordLabel)}</label>
+            <input type="password" id="authSetPwInput" autocomplete="new-password" placeholder="${escapeHtml(ap.passwordPlaceholder)}" required />
+          </div>
+          <div class="form-group">
+            <label for="authSetPwConfirm">${escapeHtml(ap.confirmPasswordLabel)}</label>
+            <input type="password" id="authSetPwConfirm" autocomplete="new-password" placeholder="${escapeHtml(ap.confirmPasswordPlaceholder)}" required />
+          </div>
+          <div class="auth-pw-hint">${escapeHtml(ap.passwordHint)}</div>
+          <button type="submit" class="btn btn-malina btn-full" ${authBusy ? 'disabled' : ''}>
+            <span>${escapeHtml(ap.btnSetPwSubmit)}</span>
+          </button>
+        </form>
+        <div class="auth-page-footer-links">
+          <button type="button" class="auth-text-link" data-cancel-pw-setup>${escapeHtml(ap.cancelSetupBtn)}</button>
+        </div>
+      `;
+    } else if (isSignup) {
+      cardBodyHtml = `
+        <div class="auth-mode-tabs">
+          <button type="button" class="auth-mode-tab" data-landing-page="login">${escapeHtml(ap.loginTab)}</button>
+          <button type="button" class="auth-mode-tab active" data-landing-page="signup">${escapeHtml(ap.signupTab)}</button>
+        </div>
+        <h1 class="auth-page-title">${escapeHtml(ap.signupTitle)}</h1>
+        <p class="auth-page-sub">${escapeHtml(ap.signupSub)}</p>
+        ${noticeHtml}
+        <a href="/api/auth/google" class="btn btn-white btn-full real-google-btn auth-google-cta">
+          <span class="google-icon-pill">${window.PixelIcons.renderGoogleIcon(18)}</span>
+          <span>${escapeHtml(ap.btnGoogleSignup)}</span>
+        </a>
+        <div class="auth-divider"><span>${escapeHtml(ap.orEmail)}</span></div>
+        <form id="authSignupForm" class="auth-page-form" novalidate>
+          <div class="form-group">
+            <label for="authSignupName">${escapeHtml(ap.nameLabel)}</label>
+            <input type="text" id="authSignupName" autocomplete="name" placeholder="${escapeHtml(ap.namePlaceholder)}" required />
+          </div>
+          <div class="form-group">
+            <label for="authSignupEmail">${escapeHtml(ap.emailLabel)}</label>
+            <input type="email" id="authSignupEmail" autocomplete="email" placeholder="${escapeHtml(ap.emailPlaceholder)}" value="${escapeHtml(authPrefillEmail)}" required />
+          </div>
+          <div class="form-group">
+            <label for="authSignupPassword">${escapeHtml(ap.passwordLabel)}</label>
+            <input type="password" id="authSignupPassword" autocomplete="new-password" placeholder="${escapeHtml(ap.passwordPlaceholder)}" required />
+          </div>
+          <div class="form-group">
+            <label for="authSignupConfirm">${escapeHtml(ap.confirmPasswordLabel)}</label>
+            <input type="password" id="authSignupConfirm" autocomplete="new-password" placeholder="${escapeHtml(ap.confirmPasswordPlaceholder)}" required />
+          </div>
+          <div class="auth-pw-hint">${escapeHtml(ap.passwordHint)}</div>
+          <button type="submit" class="btn btn-laym btn-full" ${authBusy ? 'disabled' : ''}>
+            <span>${escapeHtml(ap.btnSignupSubmit)}</span>
+          </button>
+        </form>
+        <div class="auth-page-footer-links">
+          <button type="button" class="auth-text-link" data-landing-page="login">${escapeHtml(ap.switchToLogin)}</button>
+        </div>
+      `;
+    } else {
+      cardBodyHtml = `
+        <div class="auth-mode-tabs">
+          <button type="button" class="auth-mode-tab active" data-landing-page="login">${escapeHtml(ap.loginTab)}</button>
+          <button type="button" class="auth-mode-tab" data-landing-page="signup">${escapeHtml(ap.signupTab)}</button>
+        </div>
+        <h1 class="auth-page-title">${escapeHtml(ap.loginTitle)}</h1>
+        <p class="auth-page-sub">${escapeHtml(ap.loginSub)}</p>
+        ${noticeHtml}
+        <form id="authLoginForm" class="auth-page-form" novalidate>
+          <div class="form-group">
+            <label for="authLoginEmail">${escapeHtml(ap.emailLabel)}</label>
+            <input type="email" id="authLoginEmail" autocomplete="email" placeholder="${escapeHtml(ap.emailPlaceholder)}" value="${escapeHtml(authPrefillEmail)}" required />
+          </div>
+          <div class="form-group">
+            <label for="authLoginPassword">${escapeHtml(ap.passwordLabel)}</label>
+            <input type="password" id="authLoginPassword" autocomplete="current-password" placeholder="${escapeHtml(ap.passwordPlaceholder)}" required />
+          </div>
+          <button type="submit" class="btn btn-malina btn-full" ${authBusy ? 'disabled' : ''}>
+            <span>${escapeHtml(ap.btnLoginSubmit)}</span>
+          </button>
+        </form>
+        <div class="auth-divider"><span>${escapeHtml(ap.orEmail)}</span></div>
+        <a href="/api/auth/google" class="btn btn-white btn-full real-google-btn auth-google-cta">
+          <span class="google-icon-pill">${window.PixelIcons.renderGoogleIcon(18)}</span>
+          <span>${escapeHtml(ap.btnGoogleLogin)}</span>
+        </a>
+        <div class="auth-page-footer-links">
+          <button type="button" class="auth-text-link" data-landing-page="signup">${escapeHtml(ap.switchToSignup)}</button>
+          <button type="button" class="auth-text-link" data-enter-demo>${escapeHtml(t.heroCtaSecondary)}</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="auth-page-shell">
+        <div class="auth-page-topbar">
+          <div class="brand-lockup" data-landing-page="home">
+            ${window.PixelIcons.renderBellLogo(36)}
+            <span class="brand-wordmark" style="font-size:26px">Notiva</span>
+          </div>
+          <div class="landing-nav-actions">
+            ${renderThemeToggleButton(state, t)}
+            <div class="pill-switch" role="group" aria-label="Language">
+              <button class="pill-switch-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ</button>
+              <button class="pill-switch-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU</button>
+              <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
+            </div>
+            <button type="button" class="btn btn-white btn-sm" data-landing-page="home">${escapeHtml(ap.backHome)}</button>
+          </div>
+        </div>
+
+        <main class="auth-page-main">
+          <div class="px-frame auth-page-card">
+            <div class="px-frame-in auth-page-card-in">
+              ${cardBodyHtml}
+            </div>
+          </div>
+        </main>
+      </div>
+    `;
   }
 
   // ==========================================
@@ -1816,6 +1991,16 @@
 
     const root = document.getElementById('appRoot');
     if (!state.user) {
+      if (landingPage === 'login' || landingPage === 'signup' || landingPage === 'set-password') {
+        const authTitles = {
+          login: t.authPages.loginTab,
+          signup: t.authPages.signupTab,
+          'set-password': t.authPages.setPwTitle
+        };
+        document.title = 'Notiva — ' + (authTitles[landingPage] || t.navLogin);
+        root.innerHTML = renderAuthPage(state, t, landingPage);
+        return;
+      }
       const pageTitleMap = {
         home: t.heroTitle,
         features: t.navFeatures,
@@ -1985,10 +2170,27 @@
         return;
       }
 
-      // Open Google Auth Modal
-      if (e.target.closest('[data-open-auth]')) {
+      // Open Dedicated Auth Page (Login or Sign Up)
+      const openAuthBtn = e.target.closest('[data-open-auth]');
+      if (openAuthBtn) {
         e.preventDefault();
-        openAuthModal();
+        openAuthModal(openAuthBtn.dataset.openAuth || 'login');
+        return;
+      }
+
+      // Cancel Google password setup -> clear temporary setup session and return home
+      if (e.target.closest('[data-cancel-pw-setup]')) {
+        e.preventDefault();
+        fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'NotivaApp' }
+        }).catch(() => {});
+        pendingPasswordSetupUser = null;
+        serverAuthState.needsPasswordSetup = false;
+        serverAuthState.authenticated = false;
+        serverAuthState.user = null;
+        navigateLandingPage('home');
         return;
       }
 
@@ -2113,10 +2315,20 @@
             }).catch(() => {});
           }
         } else {
-          fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+          fetch('/api/auth/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'NotivaApp' }
+          }).catch(() => {});
         }
         serverAuthState.authenticated = false;
+        serverAuthState.needsPasswordSetup = false;
         serverAuthState.user = null;
+        pendingPasswordSetupUser = null;
+        landingPage = 'home';
+        if (window.location.hash && window.location.hash !== '#/') {
+          history.replaceState(null, '', '#/');
+        }
         window.Store.logout();
         return;
       }
@@ -2226,6 +2438,171 @@
         window.Store.setScheduleDate(hmCell.dataset.jumpScheduleDate);
         window.Store.setView('schedule');
         return;
+      }
+    });
+
+    root.addEventListener('submit', async (e) => {
+      const form = e.target;
+      if (!form || !['authLoginForm', 'authSignupForm', 'authSetPasswordForm'].includes(form.id)) return;
+      e.preventDefault();
+      if (authBusy) return;
+
+      const t = getT();
+      const ap = t.authPages;
+      const errLookup = (code) => ({
+        account_exists: form.id === 'authSignupForm' ? ap.errAccountExistsReg : ap.errAccountExistsGoogle,
+        invalid_credentials: ap.errInvalidCredentials,
+        weak_password: ap.errWeakPassword,
+        password_mismatch: ap.errPasswordMismatch,
+        invalid_email: ap.errInvalidEmail,
+        invalid_name: ap.errInvalidName,
+        rate_limited: ap.errRateLimited,
+        password_not_set: ap.errPasswordNotSet
+      }[code] || t.authFailedErr);
+
+      const finishAuthSuccess = async (userObj, toastMsg) => {
+        authNotice = { type: '', message: '' };
+        pendingPasswordSetupUser = null;
+        serverAuthState.authenticated = true;
+        serverAuthState.needsPasswordSetup = false;
+        serverAuthState.user = userObj;
+        landingPage = 'home';
+        history.replaceState(null, '', '#/');
+        window.Store.loginWithGoogle({
+          sub: userObj.sub,
+          name: userObj.name,
+          email: userObj.email,
+          picture: userObj.picture || '',
+          provider: userObj.provider || 'password',
+          verified: true
+        });
+        try {
+          const dataRes = await fetch('/api/user/data', { credentials: 'same-origin', cache: 'no-store' });
+          if (dataRes.ok) {
+            const payload = await dataRes.json();
+            if (payload && payload.hasData && payload.data) {
+              window.Store.applyServerWorkspace(payload.data);
+            }
+          }
+        } catch { }
+        showToast(toastMsg || t.welcomeBackToast(userObj.name), 'sparkle');
+      };
+
+      if (form.id === 'authLoginForm') {
+        const email = (document.getElementById('authLoginEmail')?.value || '').trim().toLowerCase();
+        const password = document.getElementById('authLoginPassword')?.value || '';
+        authPrefillEmail = email;
+        if (!email || !password) {
+          authNotice = { type: 'error', message: ap.errInvalidCredentials };
+          render();
+          return;
+        }
+        authBusy = true;
+        authNotice = { type: '', message: '' };
+        render();
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'NotivaApp' },
+            body: JSON.stringify({ email, password })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.user) {
+            authBusy = false;
+            await finishAuthSuccess(data.user);
+            return;
+          }
+          authNotice = { type: 'error', message: errLookup(data.error) };
+        } catch {
+          authNotice = { type: 'error', message: t.authFailedErr };
+        }
+        authBusy = false;
+        render();
+        return;
+      }
+
+      if (form.id === 'authSignupForm') {
+        const name = (document.getElementById('authSignupName')?.value || '').trim();
+        const email = (document.getElementById('authSignupEmail')?.value || '').trim().toLowerCase();
+        const password = document.getElementById('authSignupPassword')?.value || '';
+        const confirm = document.getElementById('authSignupConfirm')?.value || '';
+        authPrefillEmail = email;
+        if (name.length < 2) {
+          authNotice = { type: 'error', message: ap.errInvalidName };
+          render();
+          return;
+        }
+        if (password.length < 8 || !/[a-zA-Z\u0400-\u04FF]/.test(password) || !/\d/.test(password)) {
+          authNotice = { type: 'error', message: ap.errWeakPassword };
+          render();
+          return;
+        }
+        if (password !== confirm) {
+          authNotice = { type: 'error', message: ap.errPasswordMismatch };
+          render();
+          return;
+        }
+        authBusy = true;
+        authNotice = { type: '', message: '' };
+        render();
+        try {
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'NotivaApp' },
+            body: JSON.stringify({ name, email, password })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.user) {
+            authBusy = false;
+            await finishAuthSuccess(data.user);
+            return;
+          }
+          authNotice = { type: 'error', message: errLookup(data.error) };
+        } catch {
+          authNotice = { type: 'error', message: t.authFailedErr };
+        }
+        authBusy = false;
+        render();
+        return;
+      }
+
+      if (form.id === 'authSetPasswordForm') {
+        const password = document.getElementById('authSetPwInput')?.value || '';
+        const confirmPassword = document.getElementById('authSetPwConfirm')?.value || '';
+        if (password.length < 8 || !/[a-zA-Z\u0400-\u04FF]/.test(password) || !/\d/.test(password)) {
+          authNotice = { type: 'error', message: ap.errWeakPassword };
+          render();
+          return;
+        }
+        if (password !== confirmPassword) {
+          authNotice = { type: 'error', message: ap.errPasswordMismatch };
+          render();
+          return;
+        }
+        authBusy = true;
+        authNotice = { type: '', message: '' };
+        render();
+        try {
+          const res = await fetch('/api/auth/set-password', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'NotivaApp' },
+            body: JSON.stringify({ password, confirmPassword })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.user) {
+            authBusy = false;
+            await finishAuthSuccess(data.user, ap.passwordSetSuccessToast);
+            return;
+          }
+          authNotice = { type: 'error', message: errLookup(data.error) };
+        } catch {
+          authNotice = { type: 'error', message: t.authFailedErr };
+        }
+        authBusy = false;
+        render();
       }
     });
 
@@ -2542,12 +2919,29 @@
     }
     const urlParams = new URLSearchParams(window.location.search);
     const authErr = urlParams.get('auth_error');
-    if (authErr) {
+    const errEmail = urlParams.get('email') || '';
+    if (authErr || errEmail) {
       urlParams.delete('auth_error');
+      urlParams.delete('email');
       const cleanUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '') + window.location.hash;
       history.replaceState(null, '', cleanUrl);
     }
     landingPage = parseLandingHash();
+    if (errEmail) authPrefillEmail = errEmail;
+    if (authErr) {
+      const t = getT();
+      if (authErr === 'account_exists') {
+        authNotice = { type: 'warn', message: t.authPages.errAccountExistsGoogle };
+        landingPage = 'login';
+        if (window.location.hash !== '#/login') history.replaceState(null, '', '#/login');
+      } else {
+        const errMap = {
+          not_configured: t.authNotConfiguredErr,
+          cancelled: t.authCancelledErr
+        };
+        authNotice = { type: 'error', message: errMap[authErr] || t.authFailedErr };
+      }
+    }
     hydrateStaticIcons();
     bindEvents();
     render();
@@ -2555,13 +2949,13 @@
     requestAnimationFrame(() => window.scrollTo(0, 0));
     bootstrapServerAuth();
 
-    if (authErr) {
-      const t = getT();
-      const errMap = {
-        not_configured: t.authNotConfiguredErr,
-        cancelled: t.authCancelledErr
-      };
-      showToast(errMap[authErr] || t.authFailedErr, 'bolt');
+    if (authErr === 'account_exists') {
+      setTimeout(() => {
+        const pwInput = document.getElementById('authLoginPassword');
+        if (pwInput) pwInput.focus();
+      }, 80);
+    } else if (authErr) {
+      showToast(authNotice.message, 'bolt');
     }
   });
 })();
