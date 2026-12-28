@@ -234,12 +234,13 @@
       lang: 'uz',
       theme: getSystemTheme(),
       themeManual: false,
+      notificationsEnabled: true,
       hasCreatedFirstItem: true,
       authToken: '',
       user: null,
       googleClientId: configClientId,
       recentGoogleAccounts: [],
-      activeView: 'dashboard',
+      activeView: 'schedule',
       selectedYear: year,
       selectedMonth: month,
       selectedScheduleDate: todayKey,
@@ -293,6 +294,7 @@
             ...parsed,
             theme: resolvedTheme,
             themeManual: isManual,
+            notificationsEnabled: parsed.notificationsEnabled !== false,
             hasCreatedFirstItem: parsed.hasCreatedFirstItem === true || (parsed.habits && parsed.habits.length > 0) || (parsed.scheduleItems && parsed.scheduleItems.length > 0),
             googleClientId: String(parsed.googleClientId || configClientId || '').trim(),
             recentGoogleAccounts: cleanRecent,
@@ -339,6 +341,7 @@
       scheduleItems: st.scheduleItems,
       scheduleDone: st.scheduleDone,
       dayNotes: st.dayNotes,
+      notificationsEnabled: st.notificationsEnabled !== false,
       hasCreatedFirstItem: Boolean(st.hasCreatedFirstItem),
       updatedAt: Date.now()
     };
@@ -414,6 +417,9 @@
   function notify() {
     saveState(state);
     listeners.forEach((fn) => fn(state));
+    if (typeof window.syncNotivaReminders === 'function') {
+      try { window.syncNotivaReminders(state); } catch { }
+    }
   }
 
   const Store = {
@@ -491,6 +497,9 @@
       state.scheduleItems = Array.isArray(data.scheduleItems) ? data.scheduleItems : state.scheduleItems;
       state.scheduleDone = data.scheduleDone || {};
       state.dayNotes = data.dayNotes || {};
+      if (typeof data.notificationsEnabled === 'boolean') {
+        state.notificationsEnabled = data.notificationsEnabled;
+      }
       state.hasCreatedFirstItem = data.hasCreatedFirstItem === true || state.habits.length > 0 || state.scheduleItems.length > 0;
       notify();
       suppressServerSync = false;
@@ -570,8 +579,38 @@
       }
 
       state.user = userObj;
-      state.activeView = 'dashboard';
+      state.activeView = 'schedule';
       notify();
+    },
+
+    setNotificationsEnabled(enabled) {
+      state.notificationsEnabled = Boolean(enabled);
+      notify();
+    },
+
+    toggleHabitNotify(habitId) {
+      const h = state.habits.find((item) => item.id === habitId);
+      if (!h) return null;
+      const next = !(h.notify !== false);
+      h.notify = next;
+      state.scheduleItems.forEach((s) => {
+        if (s.habitId === habitId) s.notify = next;
+      });
+      notify();
+      return { habit: h, enabled: next };
+    },
+
+    toggleScheduleNotify(itemId) {
+      const s = state.scheduleItems.find((item) => item.id === itemId);
+      if (!s) return null;
+      const next = !(s.notify !== false);
+      s.notify = next;
+      if (s.habitId) {
+        const h = state.habits.find((item) => item.id === s.habitId);
+        if (h) h.notify = next;
+      }
+      notify();
+      return { item: s, enabled: next };
     },
 
     updateUserProfile(updates) {
@@ -654,6 +693,7 @@
       const endTime = String(habitData.endTime || '').trim();
       const emoji = habitData.emoji || 'star';
       const name = habitData.name.trim();
+      const notifyOn = habitData.notify !== false;
       state.habits.push({
         id,
         emoji,
@@ -662,6 +702,7 @@
         timeSlot: habitData.timeSlot || 'morning',
         startTime,
         endTime,
+        notify: notifyOn,
         category: habitData.category || 'other'
       });
       state.hasCreatedFirstItem = true;
@@ -678,6 +719,7 @@
           priority: 'medium',
           repeat: 'daily',
           dateKey: '',
+          notify: notifyOn,
           habitId: id
         });
       }
@@ -692,6 +734,7 @@
       const nextEnd = updates.endTime !== undefined ? String(updates.endTime || '').trim() : (prev.endTime || '');
       const nextName = (updates.name || prev.name).trim();
       const nextEmoji = updates.emoji || prev.emoji;
+      const nextNotify = updates.notify !== undefined ? Boolean(updates.notify) : (prev.notify !== false);
 
       state.habits[idx] = {
         ...prev,
@@ -701,6 +744,7 @@
         timeSlot: updates.timeSlot || prev.timeSlot,
         startTime: nextStart,
         endTime: nextEnd,
+        notify: nextNotify,
         category: updates.category || prev.category
       };
 
@@ -710,6 +754,7 @@
         linkedItem.emoji = nextEmoji;
         linkedItem.startTime = nextStart;
         linkedItem.endTime = nextEnd || nextStart;
+        linkedItem.notify = nextNotify;
       } else if (!linkedItem && updates.syncToSchedule && nextStart) {
         const sid = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         state.scheduleItems.push({
@@ -721,6 +766,7 @@
           priority: 'medium',
           repeat: 'daily',
           dateKey: '',
+          notify: nextNotify,
           habitId: id
         });
       }
@@ -791,6 +837,7 @@
         priority: data.priority || 'medium',
         repeat: data.repeat || 'daily',
         dateKey: data.repeat === 'once' ? (data.dateKey || state.selectedScheduleDate) : '',
+        notify: data.notify !== false,
         habitId: data.habitId || ''
       });
       state.hasCreatedFirstItem = true;
@@ -800,17 +847,24 @@
     updateScheduleItem(id, updates) {
       const idx = state.scheduleItems.findIndex((s) => s.id === id);
       if (idx === -1) return;
+      const prev = state.scheduleItems[idx];
+      const nextNotify = updates.notify !== undefined ? Boolean(updates.notify) : (prev.notify !== false);
       state.scheduleItems[idx] = {
-        ...state.scheduleItems[idx],
-        emoji: updates.emoji || state.scheduleItems[idx].emoji,
-        title: (updates.title || state.scheduleItems[idx].title).trim(),
-        startTime: updates.startTime || state.scheduleItems[idx].startTime,
-        endTime: updates.endTime || state.scheduleItems[idx].endTime,
-        priority: updates.priority || state.scheduleItems[idx].priority,
-        repeat: updates.repeat || state.scheduleItems[idx].repeat,
+        ...prev,
+        emoji: updates.emoji || prev.emoji,
+        title: (updates.title || prev.title).trim(),
+        startTime: updates.startTime || prev.startTime,
+        endTime: updates.endTime || prev.endTime,
+        priority: updates.priority || prev.priority,
+        repeat: updates.repeat || prev.repeat,
         dateKey: updates.repeat === 'once' ? (updates.dateKey || state.selectedScheduleDate) : '',
-        habitId: updates.habitId !== undefined ? updates.habitId : state.scheduleItems[idx].habitId
+        notify: nextNotify,
+        habitId: updates.habitId !== undefined ? updates.habitId : prev.habitId
       };
+      if (state.scheduleItems[idx].habitId) {
+        const h = state.habits.find((item) => item.id === state.scheduleItems[idx].habitId);
+        if (h) h.notify = nextNotify;
+      }
       notify();
     },
 

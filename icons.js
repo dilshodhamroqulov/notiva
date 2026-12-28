@@ -210,9 +210,14 @@
       <path d="M12 7c2-2 5-2 6 1 1 3 0 9-3 12-1 1-2 1-3 0-1 1-2 1-3 0-3-3-4-9-3-12 1-3 4-3 6-1z" class="ic-fill ic-stroke"/>
       <path d="M12 6c0-2 1.5-3.5 3.5-4" class="ic-stroke"/>
     `,
-    user: `
-      <circle cx="12" cy="8" r="4" class="ic-fill ic-stroke"/>
-      <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" class="ic-stroke"/>
+    bell: `
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8z" class="ic-fill ic-stroke"/>
+      <path d="M10 19a2 2 0 0 0 4 0" class="ic-stroke"/>
+    `,
+    bellOff: `
+      <path d="M3 3l18 18" class="ic-stroke"/>
+      <path d="M8.5 5.2A6 6 0 0 1 18 8c0 3.2.7 5.2 1.4 6.4" class="ic-stroke"/>
+      <path d="M6.2 8.8C6 13.8 3 16 3 16h13M10 19a2 2 0 0 0 4 0" class="ic-stroke"/>
     `,
     eye: `
       <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" class="ic-fill ic-stroke"/>

@@ -13,6 +13,99 @@
   let profileDraftPhoto = null;
   let profileBusy = false;
   const THREE_DOTS_SVG = '<svg width="18" height="18" viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="2" width="4" height="4" fill="currentColor"/><rect x="7" y="7" width="4" height="4" fill="currentColor"/><rect x="7" y="12" width="4" height="4" fill="currentColor"/></svg>';
+  const webFiredReminders = new Set();
+
+  function getSlotFallbackTime(slot) {
+    if (slot === 'afternoon') return '14:00';
+    if (slot === 'evening') return '20:00';
+    return '07:00';
+  }
+
+  function buildReminderItems(st) {
+    const items = [];
+    const seenHabitKey = new Set();
+    const habits = Array.isArray(st.habits) ? st.habits : [];
+    const scheds = Array.isArray(st.scheduleItems) ? st.scheduleItems : [];
+
+    habits.forEach((h) => {
+      if (h.notify === false) return;
+      const tStr = String(h.startTime || getSlotFallbackTime(h.timeSlot)).trim();
+      if (!/^\d{2}:\d{2}$/.test(tStr)) return;
+      items.push({
+        id: 'h_' + h.id,
+        title: String(h.name || 'Notiva').slice(0, 80),
+        time: tStr,
+        repeat: 'daily',
+        dateKey: '',
+        kind: 'habit'
+      });
+      seenHabitKey.add(`${h.id}@${tStr}`);
+    });
+
+    scheds.forEach((s) => {
+      if (s.notify === false) return;
+      const tStr = String(s.startTime || '').trim();
+      if (!/^\d{2}:\d{2}$/.test(tStr)) return;
+      if (s.habitId && seenHabitKey.has(`${s.habitId}@${tStr}`)) return;
+      items.push({
+        id: 's_' + s.id,
+        title: String(s.title || 'Notiva').slice(0, 80),
+        time: tStr,
+        repeat: s.repeat || 'daily',
+        dateKey: s.dateKey || '',
+        kind: 'schedule'
+      });
+    });
+
+    return items;
+  }
+
+  function syncNotivaReminders(st) {
+    const cur = st || window.Store.getState();
+    const enabled = Boolean(cur && cur.user && cur.user.provider !== 'guest' && cur.notificationsEnabled !== false);
+    const payload = {
+      enabled,
+      lang: (cur && cur.lang) || 'uz',
+      items: enabled ? buildReminderItems(cur) : []
+    };
+    if (window.NotivaAndroid && typeof window.NotivaAndroid.syncReminders === 'function') {
+      try {
+        window.NotivaAndroid.syncReminders(JSON.stringify(payload));
+      } catch { }
+    }
+  }
+  window.syncNotivaReminders = syncNotivaReminders;
+
+  function startWebReminderTicker() {
+    if (window.NOTIVA_OFFLINE_APP) return;
+    setInterval(() => {
+      const st = window.Store.getState();
+      if (!st || !st.user || st.user.provider === 'guest' || st.notificationsEnabled === false) return;
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const todayKey = window.Store.getTodayKey();
+      const wd = now.getDay();
+      const items = buildReminderItems(st);
+      const t = getT();
+      items.forEach((it) => {
+        if (it.time !== hhmm) return;
+        if (it.repeat === 'weekdays' && (wd === 0 || wd === 6)) return;
+        if (it.repeat === 'weekends' && wd >= 1 && wd <= 5) return;
+        if (it.repeat === 'once' && it.dateKey !== todayKey) return;
+        const fireKey = `${todayKey}|${it.id}|${hhmm}`;
+        if (webFiredReminders.has(fireKey)) return;
+        webFiredReminders.add(fireKey);
+        try {
+          new Notification(`Notiva • ${hhmm}`, {
+            body: it.title,
+            icon: './icon.svg?v=45'
+          });
+        } catch { }
+        showToast(`${hhmm} — ${it.title}`, 'bell');
+      });
+    }, 20000);
+  }
 
   function apiBaseUrl() {
     return window.NOTIVA_OFFLINE_APP ? window.Store.getCloudOrigin() : '';
@@ -951,17 +1044,17 @@
             <div class="px-frame">
               <div class="px-frame-in">
                 <div class="app-topbar-inner">
-                  <div class="brand-lockup" data-go-view="dashboard">
+                  <div class="brand-lockup" data-go-view="schedule">
                     ${window.PixelIcons.renderBellLogo(34)}
                     <span class="brand-wordmark" style="font-size:26px">Notiva</span>
                   </div>
 
                   <nav class="app-nav" aria-label="Dashboard navigation">
-                    <button class="app-nav-btn ${state.activeView === 'dashboard' ? 'active' : ''}" data-go-view="dashboard">
-                      ${ic('grid', 17)}<span>${t.navDashboard}</span>
-                    </button>
                     <button class="app-nav-btn ${state.activeView === 'schedule' ? 'active' : ''}" data-go-view="schedule">
                       ${ic('calendar', 17)}<span>${t.navSchedule}</span>
+                    </button>
+                    <button class="app-nav-btn ${state.activeView === 'dashboard' ? 'active' : ''}" data-go-view="dashboard">
+                      ${ic('grid', 17)}<span>${t.navDashboard}</span>
                     </button>
                     <button class="app-nav-btn ${state.activeView === 'analytics' ? 'active' : ''}" data-go-view="analytics">
                       ${ic('chart', 17)}<span>${t.navAnalytics}</span>
@@ -1032,13 +1125,13 @@
         </footer>
         ` : ''}
 
-        <!-- Mobile & Native App Icon-Only Bottom Navigation Bar (4 tabs, Profile at the end!) -->
+        <!-- Mobile & Native App Icon-Only Bottom Navigation Bar (4 tabs: Schedule, Dashboard, Analytics, Profile!) -->
         <nav class="mobile-bottom-nav" aria-label="Bottom navigation">
-          <button type="button" class="mbn-btn ${state.activeView === 'dashboard' ? 'active' : ''}" data-go-view="dashboard" aria-label="${escapeHtml(t.navDashboard)}">
-            ${ic('grid', 22)}
-          </button>
           <button type="button" class="mbn-btn ${state.activeView === 'schedule' ? 'active' : ''}" data-go-view="schedule" aria-label="${escapeHtml(t.navSchedule)}">
             ${ic('calendar', 22)}
+          </button>
+          <button type="button" class="mbn-btn ${state.activeView === 'dashboard' ? 'active' : ''}" data-go-view="dashboard" aria-label="${escapeHtml(t.navDashboard)}">
+            ${ic('grid', 22)}
           </button>
           <button type="button" class="mbn-btn ${state.activeView === 'analytics' ? 'active' : ''}" data-go-view="analytics" aria-label="${escapeHtml(t.navAnalytics)}">
             ${ic('chart', 22)}
@@ -1164,6 +1257,21 @@
                 <span class="card-title">${ic('settings', 18)}<span>${escapeHtml(pr.prefsTitle)}</span></span>
               </div>
               <div class="profile-prefs-list">
+                ${(() => {
+                  const notifOn = state.notificationsEnabled !== false;
+                  return `
+                    <div class="profile-pref-row">
+                      <div class="profile-pref-col">
+                        <span style="display:inline-flex;align-items:center;gap:7px">${ic(notifOn ? 'bell' : 'bellOff', 16)}<span>${escapeHtml(pr.notifTitle)}</span></span>
+                        <span class="profile-pref-sub">${escapeHtml(pr.notifDesc)}</span>
+                      </div>
+                      <div class="profile-notif-controls">
+                        ${notifOn ? `<button type="button" class="btn btn-white btn-sm" id="btnTestNotification">${escapeHtml(pr.notifTestBtn)}</button>` : ''}
+                        <button type="button" class="px-toggle-switch ${notifOn ? 'is-on' : ''}" id="btnToggleMasterNotif" role="switch" aria-checked="${notifOn}" aria-label="${escapeHtml(pr.notifTitle)}"></button>
+                      </div>
+                    </div>
+                  `;
+                })()}
                 <div class="profile-pref-row">
                   <span>${escapeHtml(pr.themeLabel)}</span>
                   ${renderThemeToggleButton(state, t)}
@@ -1299,6 +1407,13 @@
                 </div>
               </div>
               <div class="habit-row-actions">
+                ${(() => {
+                  const masterOn = state.notificationsEnabled !== false;
+                  const hNotifOn = h.notify !== false;
+                  const bellCls = !masterOn ? 'is-muted' : (hNotifOn ? 'is-on' : 'is-off');
+                  const bellTip = !masterOn ? t.profile.notifMasterOffHint : (hNotifOn ? t.profile.notifBellOnTip : t.profile.notifBellOffTip);
+                  return `<button type="button" class="mini-icon-btn notif-bell-btn ${bellCls}" data-toggle-habit-notify="${h.id}" title="${escapeHtml(bellTip)}">${ic(hNotifOn && masterOn ? 'bell' : 'bellOff', 15)}</button>`;
+                })()}
                 <button class="mini-icon-btn" data-edit-habit="${h.id}" title="${t.editTooltip}">${ic('edit', 15)}</button>
                 <button class="mini-icon-btn" data-delete-habit="${h.id}" title="${t.deleteTooltip}">${ic('trash', 15)}</button>
               </div>
@@ -1449,6 +1564,10 @@
 
     const simpleChecklistHtml = analytics.habitStats.map((h) => {
       const doneToday = window.Store.isHabitDone(h.id, todayKey);
+      const masterOn = state.notificationsEnabled !== false;
+      const hNotifOn = h.notify !== false;
+      const bellCls = !masterOn ? 'is-muted' : (hNotifOn ? 'is-on' : 'is-off');
+      const bellTip = !masterOn ? t.profile.notifMasterOffHint : (hNotifOn ? t.profile.notifBellOnTip : t.profile.notifBellOffTip);
       return `
         <div class="simple-habit-row ${doneToday ? 'is-done' : ''}">
           <button type="button" class="simple-habit-check ${doneToday ? 'checked' : ''}" data-toggle-habit="${h.id}" data-date="${todayKey}" aria-label="${escapeHtml(h.name)}">
@@ -1465,7 +1584,10 @@
               <span class="simple-pct-chip">${h.pct}%</span>
             </div>
           </div>
-          <button type="button" class="mini-icon-btn" data-edit-habit="${h.id}" title="${t.editTooltip}">${ic('edit', 16)}</button>
+          <div class="simple-row-actions">
+            <button type="button" class="mini-icon-btn notif-bell-btn ${bellCls}" data-toggle-habit-notify="${h.id}" title="${escapeHtml(bellTip)}" aria-label="${escapeHtml(bellTip)}">${ic(hNotifOn && masterOn ? 'bell' : 'bellOff', 16)}</button>
+            <button type="button" class="mini-icon-btn" data-edit-habit="${h.id}" title="${t.editTooltip}">${ic('edit', 16)}</button>
+          </div>
         </div>
       `;
     }).join('');
@@ -1481,20 +1603,17 @@
       </div>
 
       ${isFirstTimeOnboarding ? onboardingWelcomeHtml : `
-        <!-- Simple Today Progress + Orange Cat Companion -->
+        <!-- Simple Today Progress Card (Cat moved to Daily Schedule!) -->
         <section class="px-frame">
           <div class="px-frame-in">
             <div class="simple-hero-card">
               <div class="simple-hero-top">
-                <button type="button" class="cat-btn-wrap" data-pet-cat title="Miyov!">
-                  ${window.PixelIcons.renderCatMascot(58)}
-                </button>
                 <div class="simple-hero-copy">
                   <div class="simple-hero-stat">
                     <span class="simple-big-pct">${todayPct}%</span>
                     <span class="delta-badge badge-laym">${escapeHtml(sd.todayProgress(todayDone, todayTotal))}</span>
                   </div>
-                  <div class="simple-hero-note">${escapeHtml(todayPct === 100 && todayTotal > 0 ? sd.allDoneCheer : catDashTip)}</div>
+                  <div class="simple-hero-note">${escapeHtml(todayPct === 100 && todayTotal > 0 ? sd.allDoneCheer : (analytics.bestWeekday ? `${bestWdName} (${bestWdPct}%)` : sd.weekTitle))}</div>
                 </div>
               </div>
               <div class="simple-progress-track">
@@ -1613,6 +1732,13 @@
                 </div>
               </div>
               <div class="timeline-actions">
+                ${(() => {
+                  const masterOn = state.notificationsEnabled !== false;
+                  const sNotifOn = item.notify !== false;
+                  const bellCls = !masterOn ? 'is-muted' : (sNotifOn ? 'is-on' : 'is-off');
+                  const bellTip = !masterOn ? t.profile.notifMasterOffHint : (sNotifOn ? t.profile.notifBellOnTip : t.profile.notifBellOffTip);
+                  return `<button type="button" class="mini-icon-btn notif-bell-btn ${bellCls}" data-toggle-schedule-notify="${item.id}" title="${escapeHtml(bellTip)}">${ic(sNotifOn && masterOn ? 'bell' : 'bellOff', 15)}</button>`;
+                })()}
                 <button class="mini-icon-btn" data-edit-schedule="${item.id}">${ic('edit', 15)}</button>
                 <button class="mini-icon-btn" data-delete-schedule="${item.id}">${ic('trash', 15)}</button>
               </div>
@@ -1638,6 +1764,10 @@
       `;
     }).join('');
 
+    const schedCatMsg = totalTasks === 0
+      ? t.profile.schedCatEmpty
+      : (schedPct === 100 ? t.profile.schedCatAllDone : t.profile.schedCatProgress(doneTasks, totalTasks, schedPct));
+
     return `
       <div class="dash-subheader">
         <div>
@@ -1652,6 +1782,29 @@
           <button class="btn btn-malina btn-sm" id="btnAddScheduleInline">${ic('plus', 15)}<span>${t.addSchedule.replace(/^\+\s*/, '')}</span></button>
         </div>
       </div>
+
+      <!-- Animated Orange Cat Companion in Daily Schedule -->
+      <section class="px-frame">
+        <div class="px-frame-in">
+          <div class="sched-cat-card">
+            <div class="simple-hero-top">
+              <button type="button" class="cat-btn-wrap" data-pet-cat title="Miyov!">
+                ${window.PixelIcons.renderCatMascot(60)}
+              </button>
+              <div class="simple-hero-copy">
+                <div class="simple-hero-stat">
+                  <span class="simple-big-pct">${schedPct}%</span>
+                  <span class="delta-badge badge-laym">${doneTasks} / ${totalTasks}</span>
+                </div>
+                <div class="simple-hero-note">${escapeHtml(schedCatMsg)}</div>
+              </div>
+            </div>
+            <div class="simple-progress-track">
+              <div class="simple-progress-fill" style="width:${schedPct}%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section class="px-frame"><div class="px-frame-in"><div class="card-pad">
         <div class="schedule-date-strip">${dateStripHtml}</div>
@@ -2272,7 +2425,13 @@
       return;
     }
 
-    document.title = 'Notiva — ' + t.navDashboard;
+    const viewTitleMap = {
+      schedule: t.navSchedule,
+      dashboard: t.navDashboard,
+      analytics: t.navAnalytics,
+      profile: t.navProfile
+    };
+    document.title = 'Notiva — ' + (viewTitleMap[state.activeView] || t.navSchedule);
     const analytics = window.Analytics.computeAnalytics(state);
     root.innerHTML = renderAppShell(state, analytics, t);
 
@@ -2348,6 +2507,8 @@
     document.getElementById('habitStartTimeInput').value = habit ? (habit.startTime || defStart) : defStart;
     document.getElementById('habitEndTimeInput').value = habit ? (habit.endTime || addMinutesToTime(habit.startTime || defStart, 30)) : defEnd;
     document.getElementById('habitSyncScheduleInput').checked = hasLinkedSchedule;
+    const hNotifEl = document.getElementById('habitNotifyInput');
+    if (hNotifEl) hNotifEl.checked = habit ? (habit.notify !== false) : true;
     document.getElementById('habitCategoryInput').value = habit ? (habit.category || 'health') : 'health';
     document.getElementById('btnDeleteHabitModal').classList.toggle('hidden', !habit);
     renderIconPicker('habitIconPicker', 'habitEmojiInput', habit ? habit.emoji : 'flame');
@@ -2374,6 +2535,8 @@
     document.getElementById('schedulePriorityInput').value = item ? item.priority : 'medium';
     document.getElementById('scheduleRepeatInput').value = item ? item.repeat : 'daily';
     linkSelect.value = item ? (item.habitId || '') : '';
+    const sNotifEl = document.getElementById('scheduleNotifyInput');
+    if (sNotifEl) sNotifEl.checked = item ? (item.notify !== false) : true;
     document.getElementById('btnDeleteScheduleModal').classList.toggle('hidden', !item);
     renderIconPicker('scheduleIconPicker', 'scheduleEmojiInput', item ? item.emoji : 'pin');
 
@@ -2574,6 +2737,93 @@
         e.preventDefault();
         profileDraftPhoto = '';
         render();
+        return;
+      }
+
+      // Master Notification Toggle in Profile
+      if (e.target.closest('#btnToggleMasterNotif')) {
+        e.preventDefault();
+        const curOn = window.Store.getState().notificationsEnabled !== false;
+        const nextOn = !curOn;
+        window.Store.setNotificationsEnabled(nextOn);
+        if (nextOn) {
+          if (window.NotivaAndroid && typeof window.NotivaAndroid.requestNotificationPermission === 'function') {
+            try { window.NotivaAndroid.requestNotificationPermission(); } catch { }
+          } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+          showToast(t.profile.notifOnToast, 'bell');
+        } else {
+          showToast(t.profile.notifOffToast, 'bellOff');
+        }
+        return;
+      }
+
+      // Test Notification Button in Profile
+      if (e.target.closest('#btnTestNotification')) {
+        e.preventDefault();
+        const title = t.profile.notifTestTitle;
+        const body = t.profile.notifTestBody;
+        if (window.NotivaAndroid && typeof window.NotivaAndroid.sendTestNotification === 'function') {
+          try {
+            window.NotivaAndroid.requestNotificationPermission();
+            window.NotivaAndroid.sendTestNotification(title, body);
+            showToast(title, 'bell');
+          } catch { }
+        } else if (typeof Notification !== 'undefined') {
+          if (Notification.permission === 'granted') {
+            try { new Notification(title, { body, icon: './icon.svg?v=45' }); } catch { }
+            showToast(title, 'bell');
+          } else if (Notification.permission === 'default') {
+            Notification.requestPermission().then((perm) => {
+              if (perm === 'granted') {
+                try { new Notification(title, { body, icon: './icon.svg?v=45' }); } catch { }
+                showToast(title, 'bell');
+              } else {
+                showToast(t.profile.notifDenied, 'bellOff');
+              }
+            }).catch(() => {});
+          } else {
+            showToast(t.profile.notifDenied, 'bellOff');
+          }
+        } else {
+          showToast(body, 'bell');
+        }
+        return;
+      }
+
+      // Per-Habit Notification Bell Toggle
+      const habitNotifBtn = e.target.closest('[data-toggle-habit-notify]');
+      if (habitNotifBtn) {
+        e.stopPropagation();
+        const res = window.Store.toggleHabitNotify(habitNotifBtn.dataset.toggleHabitNotify);
+        if (res && res.habit) {
+          const tStr = res.habit.startTime || getSlotFallbackTime(res.habit.timeSlot);
+          if (res.enabled && window.NotivaAndroid && typeof window.NotivaAndroid.requestNotificationPermission === 'function') {
+            try { window.NotivaAndroid.requestNotificationPermission(); } catch { }
+          }
+          showToast(
+            res.enabled ? t.profile.notifHabitOn(res.habit.name, tStr) : t.profile.notifHabitOff(res.habit.name),
+            res.enabled ? 'bell' : 'bellOff'
+          );
+        }
+        return;
+      }
+
+      // Per-Schedule Notification Bell Toggle
+      const schedNotifBtn = e.target.closest('[data-toggle-schedule-notify]');
+      if (schedNotifBtn) {
+        e.stopPropagation();
+        const res = window.Store.toggleScheduleNotify(schedNotifBtn.dataset.toggleScheduleNotify);
+        if (res && res.item) {
+          if (res.enabled && window.NotivaAndroid && typeof window.NotivaAndroid.requestNotificationPermission === 'function') {
+            try { window.NotivaAndroid.requestNotificationPermission(); } catch { }
+          }
+          showToast(
+            res.enabled ? t.profile.notifHabitOn(res.item.title, res.item.startTime) : t.profile.notifHabitOff(res.item.title),
+            res.enabled ? 'bell' : 'bellOff'
+          );
+        }
         return;
       }
 
@@ -3127,6 +3377,7 @@
         startTime,
         endTime,
         syncToSchedule: document.getElementById('habitSyncScheduleInput').checked,
+        notify: document.getElementById('habitNotifyInput') ? document.getElementById('habitNotifyInput').checked : true,
         category: document.getElementById('habitCategoryInput').value
       };
       if (id) window.Store.updateHabit(id, data);
@@ -3162,6 +3413,7 @@
         priority: document.getElementById('schedulePriorityInput').value,
         repeat: document.getElementById('scheduleRepeatInput').value,
         dateKey: window.Store.getState().selectedScheduleDate,
+        notify: document.getElementById('scheduleNotifyInput') ? document.getElementById('scheduleNotifyInput').checked : true,
         habitId: document.getElementById('scheduleHabitLinkInput').value
       };
       if (id) window.Store.updateScheduleItem(id, data);
@@ -3344,6 +3596,8 @@
     hydrateStaticIcons();
     bindEvents();
     render();
+    syncNotivaReminders(window.Store.getState());
+    startWebReminderTicker();
     window.scrollTo(0, 0);
     requestAnimationFrame(() => window.scrollTo(0, 0));
     bootstrapServerAuth();
