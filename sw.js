@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notiva-tracker-v37';
+const CACHE_NAME = 'notiva-tracker-v38';
 const ASSETS = [
   './',
   './index.html',

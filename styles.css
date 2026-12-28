@@ -2,13 +2,14 @@
    NOTIVA — REFINED MODERN PIXEL DESIGN SYSTEM
    Light Mode: Airy Muz Ice (#F2FAF9) + Pure White Cards + Dengiz Ink (#102A43)
    Dark Mode:  True Neutral Black (#09090C) + Matte Charcoal Cards (#121216) — ZERO Blue!
-   Brand Accents: Malina #C81E5B | Osmon #56CCF2 | Laym #B8EF43 | Shaftoli #FFB088
+   Brand Accents: Malina #C8102E | Osmon #56CCF2 | Laym #B8EF43 | Shaftoli #FFB088
 ============================================================ */
 
 :root,
 [data-theme="light"] {
   --dengiz: #102A43;
-  --malina: #C81E5B;
+  --malina: #C8102E;
+  --blood: #C8102E;
   --osmon: #56CCF2;
   --laym: #B8EF43;
   --shaftoli: #FFB088;
@@ -37,11 +38,11 @@
 
   --ic-stroke: #102A43;
   --ic-fill: #FFD2BA;
-  --ic-solid: #C81E5B;
+  --ic-solid: #B8EF43;
 
-  --spot-border-core: rgba(200, 30, 91, 0.72);
-  --spot-border-mid: rgba(86, 204, 242, 0.52);
-  --spot-surface: rgba(86, 204, 242, 0.095);
+  --spot-border-core: rgba(184, 239, 67, 0.85);
+  --spot-border-mid: rgba(200, 16, 46, 0.56);
+  --spot-surface: rgba(184, 239, 67, 0.12);
 
   --font-pixel: 'Pixelify Sans', monospace;
   --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -50,7 +51,8 @@
 /* TRUE NEUTRAL OBSIDIAN BLACK DARK MODE (Zero blue tint!) */
 [data-theme="dark"] {
   --dengiz: #18181F;
-  --malina: #D92B6B;
+  --malina: #D9162B;
+  --blood: #D9162B;
   --osmon: #56CCF2;
   --laym: #B8EF43;
   --shaftoli: #FFB088;
@@ -78,12 +80,12 @@
   --window-bar-fg: #F4F4F7;
 
   --ic-stroke: #E4E4EC;
-  --ic-fill: rgba(217, 43, 107, 0.30);
+  --ic-fill: rgba(217, 22, 43, 0.30);
   --ic-solid: #B8EF43;
 
-  --spot-border-core: rgba(255, 255, 255, 0.72);
-  --spot-border-mid: rgba(86, 204, 242, 0.52);
-  --spot-surface: rgba(255, 255, 255, 0.065);
+  --spot-border-core: rgba(184, 239, 67, 0.78);
+  --spot-border-mid: rgba(217, 22, 43, 0.54);
+  --spot-surface: rgba(184, 239, 67, 0.07);
 }
 
 *, *::before, *::after {
@@ -92,27 +94,27 @@
   padding: 0;
 }
 
-/* Custom Notiva Malina Text Selection */
+/* Custom Notiva Laym Text Selection */
 ::selection {
-  background-color: var(--malina);
-  color: #FFFFFF;
+  background-color: var(--laym);
+  color: #102A43;
 }
 ::-moz-selection {
-  background-color: var(--malina);
-  color: #FFFFFF;
+  background-color: var(--laym);
+  color: #102A43;
 }
 
 .bg-malina ::selection,
 .btn-malina ::selection,
 .bg-malina::selection,
 .btn-malina::selection {
-  background-color: var(--laym);
-  color: #102A43;
+  background-color: var(--blood);
+  color: #FFFFFF;
 }
 .bg-malina ::-moz-selection,
 .btn-malina ::-moz-selection {
-  background-color: var(--laym);
-  color: #102A43;
+  background-color: var(--blood);
+  color: #FFFFFF;
 }
 
 html { scroll-behavior: smooth; }
@@ -137,7 +139,8 @@ a {
   text-decoration: none;
   transition: color 0.15s ease;
 }
-a:not(.btn):hover { color: var(--malina); }
+a:not(.btn):hover { color: var(--blood); }
+[data-theme="dark"] a:not(.btn):hover { color: var(--laym); }
 
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: var(--bg-page); }
@@ -228,12 +231,15 @@ a:not(.btn):hover { color: var(--malina); }
   background: transparent;
 }
 
-/* Tasteful accent surface modifiers (used sparingly — landing palette & insight banner) */
+/* Tasteful accent surface modifiers (Swapped: Primary = Laym, Secondary = Fire-Engine Blood Red) */
 .px-frame-in.bg-osmon { background: var(--osmon); color: #102A43; }
-.px-frame-in.bg-laym { background: var(--laym); color: #102A43; }
-.px-frame-in.bg-malina {
-  background: linear-gradient(135deg, #C81E5B 0%, #9E1446 100%);
+.px-frame-in.bg-laym {
+  background: linear-gradient(135deg, #D9162B 0%, #9E0B1C 100%);
   color: #FFFFFF;
+}
+.px-frame-in.bg-malina {
+  background: linear-gradient(135deg, #B8EF43 0%, #9BE01F 100%);
+  color: #102A43;
 }
 .px-frame-in.bg-shaftoli { background: var(--shaftoli); color: #102A43; }
 .px-frame-in.bg-dengiz { background: #14141A; color: #F4F4F7; }
@@ -245,7 +251,7 @@ a:not(.btn):hover { color: var(--malina); }
 .checker-bar {
   height: 8px;
   width: 100%;
-  background: linear-gradient(90deg, #C81E5B 0%, #FFB088 33%, #56CCF2 66%, #B8EF43 100%);
+  background: linear-gradient(90deg, #B8EF43 0%, #FFB088 33%, #56CCF2 66%, #C8102E 100%);
 }
 
 /* ================================
@@ -291,11 +297,11 @@ a:not(.btn):hover { color: var(--malina); }
   border-radius: 9px;
 }
 
-.btn-malina { background: var(--malina); color: #FFFFFF; border-color: transparent; }
-.btn-malina:hover, a.btn-malina:hover { color: #FFFFFF; box-shadow: 0 8px 22px rgba(200, 30, 91, 0.34); }
+.btn-malina { background: var(--laym); color: #102A43; border-color: rgba(16, 42, 67, 0.18); }
+.btn-malina:hover, a.btn-malina:hover { color: #102A43; box-shadow: 0 8px 22px rgba(184, 239, 67, 0.38); }
 
-.btn-laym { background: var(--laym); color: #102A43; border-color: rgba(16, 42, 67, 0.18); }
-.btn-laym:hover, a.btn-laym:hover { color: #102A43; box-shadow: 0 8px 20px rgba(184, 239, 67, 0.34); }
+.btn-laym { background: var(--blood); color: #FFFFFF; border-color: transparent; }
+.btn-laym:hover, a.btn-laym:hover { color: #FFFFFF; box-shadow: 0 8px 22px rgba(217, 22, 43, 0.40); }
 
 .btn-osmon { background: var(--osmon); color: #102A43; border-color: rgba(16, 42, 67, 0.18); }
 .btn-osmon:hover, a.btn-osmon:hover { color: #102A43; box-shadow: 0 8px 20px rgba(86, 204, 242, 0.34); }
@@ -322,16 +328,16 @@ a:not(.btn):hover { color: var(--malina); }
 .px-icon .ic-stroke { stroke: var(--ic-stroke); }
 .px-icon .ic-solid { fill: var(--ic-solid); }
 
-.btn-malina .px-icon .ic-stroke,
-.bg-malina .px-icon .ic-stroke,
+.btn-laym .px-icon .ic-stroke,
+.bg-laym .px-icon .ic-stroke,
 .bg-dengiz .px-icon .ic-stroke { stroke: #FFFFFF; }
-.btn-malina .px-icon .ic-fill,
-.bg-malina .px-icon .ic-fill { fill: rgba(255, 255, 255, 0.22); }
+.btn-laym .px-icon .ic-fill,
+.bg-laym .px-icon .ic-fill { fill: rgba(255, 255, 255, 0.22); }
 
 .bg-osmon .px-icon .ic-stroke,
-.bg-laym .px-icon .ic-stroke,
+.bg-malina .px-icon .ic-stroke,
 .bg-shaftoli .px-icon .ic-stroke,
-.btn-laym .px-icon .ic-stroke,
+.btn-malina .px-icon .ic-stroke,
 .btn-osmon .px-icon .ic-stroke,
 .btn-shaftoli .px-icon .ic-stroke { stroke: #102A43; }
 
@@ -670,7 +676,7 @@ a:not(.btn):hover { color: var(--malina); }
   height: 0.84em;
   margin-left: 0.08em;
   vertical-align: -0.06em;
-  background: var(--malina);
+  background: var(--laym);
   border-radius: 2px;
   animation: typeCursorBlink 0.85s steps(2, end) infinite;
 }
@@ -730,7 +736,7 @@ a:not(.btn):hover { color: var(--malina); }
 }
 
 [data-theme="dark"] .hero-title {
-  text-shadow: 3px 3px 0 rgba(217, 43, 107, 0.45);
+  text-shadow: 3px 3px 0 rgba(217, 22, 43, 0.45);
 }
 
 .hero-desc {
@@ -1853,7 +1859,7 @@ a:not(.btn):hover { color: var(--malina); }
 .mw-part-2 {
   color: #FFB088;
   text-shadow:
-    0 6px 0 rgba(217, 43, 107, 0.32),
+    0 6px 0 rgba(217, 22, 43, 0.32),
     0 18px 42px rgba(255, 176, 136, 0.18);
 }
 
@@ -1866,10 +1872,10 @@ a:not(.btn):hover { color: var(--malina); }
 }
 
 [data-theme="light"] .mw-part-1 {
-  color: #C81E5B;
+  color: #C8102E;
   text-shadow:
-    5px 6px 0 rgba(86, 204, 242, 0.35),
-    0 14px 30px rgba(200, 30, 91, 0.16);
+    5px 6px 0 rgba(184, 239, 67, 0.45),
+    0 14px 30px rgba(200, 16, 46, 0.18);
 }
 
 [data-theme="light"] .mw-part-2 {
@@ -1880,7 +1886,7 @@ a:not(.btn):hover { color: var(--malina); }
 }
 
 [data-theme="light"] .mw-part-1:hover {
-  filter: drop-shadow(0 8px 20px rgba(200, 30, 91, 0.32));
+  filter: drop-shadow(0 8px 20px rgba(200, 16, 46, 0.34));
 }
 
 [data-theme="light"] .mw-part-2:hover {
@@ -2596,7 +2602,7 @@ a:not(.btn):hover { color: var(--malina); }
   color: var(--text-muted);
 }
 .meta-badge.habit-link { background: rgba(86, 204, 242, 0.16); border-color: rgba(86, 204, 242, 0.45); color: var(--text-main); }
-.meta-badge.prio-high { background: rgba(200, 30, 91, 0.16); border-color: rgba(200, 30, 91, 0.45); color: var(--malina); }
+.meta-badge.prio-high { background: rgba(200, 16, 46, 0.16); border-color: rgba(200, 16, 46, 0.45); color: var(--malina); }
 .meta-badge.prio-medium { background: rgba(255, 176, 136, 0.22); border-color: rgba(255, 176, 136, 0.5); color: var(--text-main); }
 .meta-badge.prio-low { background: rgba(184, 239, 67, 0.2); border-color: rgba(132, 204, 22, 0.45); color: var(--text-main); }
 
@@ -2835,7 +2841,7 @@ a:not(.btn):hover { color: var(--malina); }
   margin-top: 10px;
   padding: 10px 12px;
   border-radius: 9px;
-  background: rgba(200, 30, 91, 0.14);
+  background: rgba(200, 16, 46, 0.14);
   border: 1px solid var(--malina);
   color: var(--text-main);
   font-size: 12.5px;
@@ -2937,7 +2943,7 @@ a:not(.btn):hover { color: var(--malina); }
 }
 
 .auth-page-alert.is-error {
-  background: rgba(217, 43, 107, 0.14);
+  background: rgba(217, 22, 43, 0.14);
   border: 1.5px solid var(--malina);
 }
 
@@ -3071,7 +3077,7 @@ a:not(.btn):hover { color: var(--malina); }
 .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--osmon); }
 .form-group input.input-invalid {
   border-color: var(--malina);
-  box-shadow: 0 0 0 3px rgba(217, 43, 107, 0.18);
+  box-shadow: 0 0 0 3px rgba(217, 22, 43, 0.18);
   animation: fieldShake 0.28s ease;
 }
 .field-error {

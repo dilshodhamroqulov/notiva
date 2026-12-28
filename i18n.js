@@ -213,7 +213,7 @@ window.I18N = {
         { icon: 'book', bg: '#B8EF43', title: 'Talabalar & Abituriyentlar', desc: 'IELTS, DTM yoki kodlash darslarini har kuni belgilab, imtihongacha uzluksiz seriya yig‘ing.' },
         { icon: 'laptop', bg: '#56CCF2', title: 'Dasturchilar & Frilanserlar', desc: 'Chuqur fokus bloklarini soatbay rejalashtiring va qaysi kunlarda unumdorligingiz eng yuqori ekanini ko‘ring.' },
         { icon: 'run', bg: '#FFB088', title: 'Sport & Sog‘lom turmush', desc: 'Erta uyg‘onish, suv balansi, mashg‘ulotlar va 23:00 uyqu rejimini bitta jadvalda nazorat qiling.' },
-        { icon: 'rocket', bg: '#C81E5B', title: 'Tadbirkorlar & Ijodkorlar', desc: 'Uchrashuvlar, loyiha bosqichlari va kunlik xulosalarni tartibli olib boring.' }
+        { icon: 'rocket', bg: '#C8102E', title: 'Tadbirkorlar & Ijodkorlar', desc: 'Uchrashuvlar, loyiha bosqichlari va kunlik xulosalarni tartibli olib boring.' }
       ],
       reviewsHeading: 'Foydalanuvchilar taassurotlari',
       reviews: [
@@ -304,7 +304,7 @@ window.I18N = {
           points: ['Haftaning eng kuchli va diqqat talab qiluvchi kunlari reytingi', 'Oylik faollik issiqlik xaritasi — kunni bosib jadvalga o‘ting', 'Ma’lumotlaringiz asosida avtomatik aqlli tavsiyalar']
         },
         {
-          icon: 'chart', bg: '#C81E5B',
+          icon: 'chart', bg: '#C8102E',
           title: 'Interaktiv Grafiklar & KPI',
           desc: '31 kunlik dinamika chizig‘i, haftalik taqqoslash ustunlari va yarim aylana samaradorlik spidometri real vaqtda yangilanadi.',
           points: ['Har bir kun ustiga borganda/bosganda aniq foiz ko‘rinadi', 'Top-10 odatlar bo‘yicha ulush diagrammasi', 'O‘tgan hafta bilan o‘sish dinamikasi taqqoslashi']
@@ -667,7 +667,7 @@ window.I18N = {
         { icon: 'book', bg: '#B8EF43', title: 'Студенты и абитуриенты', desc: 'Отмечайте IELTS, учёбу и практику каждый день — собирайте непрерывную серию до экзаменов.' },
         { icon: 'laptop', bg: '#56CCF2', title: 'Разработчики и фрилансеры', desc: 'Планируйте блоки глубокого фокуса по часам и находите свои самые продуктивные дни.' },
         { icon: 'run', bg: '#FFB088', title: 'Спорт и здоровье', desc: 'Ранний подъём, баланс воды, тренировки и сон в 23:00 в одной удобной системе.' },
-        { icon: 'rocket', bg: '#C81E5B', title: 'Предприниматели и авторы', desc: 'Держите встречи, этапы проектов и итоги дня под полным контролем.' }
+        { icon: 'rocket', bg: '#C8102E', title: 'Предприниматели и авторы', desc: 'Держите встречи, этапы проектов и итоги дня под полным контролем.' }
       ],
       reviewsHeading: 'Что говорят пользователи',
       reviews: [
@@ -758,7 +758,7 @@ window.I18N = {
           points: ['Рейтинг дней недели (Пн–Вс) и пиковые даты', 'Интерактивная тепловая карта месяца', 'Умные персональные рекомендации']
         },
         {
-          icon: 'chart', bg: '#C81E5B',
+          icon: 'chart', bg: '#C8102E',
           title: 'Интерактивные графики и KPI',
           desc: 'Линия динамики за 31 день, сравнение недель и спидометр средней эффективности обновляются мгновенно.',
           points: ['Точный процент при наведении или нажатии на день', 'Диаграмма ТОП-10 привычек месяца', 'Сравнение темпа с прошлой неделей']
@@ -1121,7 +1121,7 @@ window.I18N = {
         { icon: 'book', bg: '#B8EF43', title: 'Students & Learners', desc: 'Track exam prep, IELTS, and coding practice daily to build unbroken study streaks.' },
         { icon: 'laptop', bg: '#56CCF2', title: 'Developers & Freelancers', desc: 'Time-block deep work sessions and spot the exact weekdays your output peaks.' },
         { icon: 'run', bg: '#FFB088', title: 'Fitness & Wellness', desc: 'Keep early wake-ups, hydration, workouts, and sleep schedules aligned in one grid.' },
-        { icon: 'rocket', bg: '#C81E5B', title: 'Founders & Creators', desc: 'Manage weekly meetings, milestones, and daily reflections without clutter.' }
+        { icon: 'rocket', bg: '#C8102E', title: 'Founders & Creators', desc: 'Manage weekly meetings, milestones, and daily reflections without clutter.' }
       ],
       reviewsHeading: 'What early users say',
       reviews: [
@@ -1212,7 +1212,7 @@ window.I18N = {
           points: ['Mon–Sun effectiveness bars & monthly peak date', 'Interactive monthly heatmap — tap any day to open its schedule', 'Automated personal insights & momentum tracking']
         },
         {
-          icon: 'chart', bg: '#C81E5B',
+          icon: 'chart', bg: '#C8102E',
           title: 'Interactive Charts & KPIs',
           desc: '31-day trend line, weekly Laym vs Malina comparison, and semicircle average gauge update live.',
           points: ['Tap or hover any day on the chart for exact stats', 'Top-10 habit distribution donut chart', 'Week-over-week growth tracking']

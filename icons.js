@@ -267,7 +267,7 @@
   function renderBellLogo(size = 38) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges" class="notiva-logo-svg" aria-hidden="true">
       <rect x="4" y="5" width="24" height="22" fill="#102A43"/>
-      <rect x="5" y="6" width="22" height="3" fill="#C81E5B"/>
+      <rect x="5" y="6" width="22" height="3" fill="#C8102E"/>
       <rect x="5" y="9" width="22" height="1" fill="#102A43"/>
       <rect x="5" y="10" width="22" height="16" fill="#E9F8F6"/>
       <rect x="7" y="3" width="3" height="5" fill="#102A43"/>
@@ -341,7 +341,7 @@
         <!-- Upper torso + head (gentle pixel idle breathing) -->
         <g class="cat-upper">
           <!-- Cozy collar + Laym bell + torso -->
-          <rect x="4" y="11" width="8" height="1" fill="#C81E5B"/>
+          <rect x="4" y="11" width="8" height="1" fill="#C8102E"/>
           <rect x="7" y="11" width="2" height="1" fill="#B8EF43" class="cat-bell"/>
           <rect x="3" y="11" width="1" height="3" fill="#102A43"/>
           <rect x="12" y="11" width="1" height="3" fill="#102A43"/>
@@ -415,7 +415,7 @@
             </g>
 
             <!-- Cute Malina pink nose & tiny smile -->
-            <rect x="7" y="8" width="2" height="1" fill="#C81E5B"/>
+            <rect x="7" y="8" width="2" height="1" fill="#C8102E"/>
             <rect x="7" y="9" width="1" height="1" fill="#102A43"/>
             <rect x="8" y="9" width="1" height="1" fill="#102A43"/>
 
@@ -427,11 +427,11 @@
 
       <!-- Floating Pixel Heart & Laym Sparkle FX (appears on pet or habit completion) -->
       <g class="cat-fx">
-        <rect x="12" y="0" width="1" height="1" fill="#C81E5B"/>
-        <rect x="14" y="0" width="1" height="1" fill="#C81E5B"/>
-        <rect x="12" y="1" width="3" height="1" fill="#C81E5B"/>
+        <rect x="12" y="0" width="1" height="1" fill="#C8102E"/>
+        <rect x="14" y="0" width="1" height="1" fill="#C8102E"/>
+        <rect x="12" y="1" width="3" height="1" fill="#C8102E"/>
         <rect x="12" y="1" width="1" height="1" fill="#FF7EB3"/>
-        <rect x="13" y="2" width="1" height="1" fill="#C81E5B"/>
+        <rect x="13" y="2" width="1" height="1" fill="#C8102E"/>
         <rect x="1" y="1" width="1" height="1" fill="#B8EF43"/>
       </g>
     </svg>`;

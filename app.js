@@ -221,13 +221,13 @@
   const PIXEL_TICK_SVG = '<svg width="11" height="11" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="6" width="2" height="2" fill="currentColor"/><rect x="3" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="4" width="2" height="2" fill="currentColor"/><rect x="9" y="2" width="2" height="2" fill="currentColor"/></svg>';
 
   const LANDING_BLOCKS = [
-    { id: 'b1', col: 2, row: '2/span 2', bg: '#C81E5B', fg: '#FFFFFF', titles: { uz: 'Dizayn', ru: 'Дизайн', en: 'Design' }, time: '09:00' },
-    { id: 'b2', col: 3, row: '3/span 1', bg: '#B8EF43', fg: '#102A43', titles: { uz: 'Ingliz tili', ru: 'Английский', en: 'English' }, time: '10:00' },
+    { id: 'b1', col: 2, row: '2/span 2', bg: '#B8EF43', fg: '#102A43', titles: { uz: 'Dizayn', ru: 'Дизайн', en: 'Design' }, time: '09:00' },
+    { id: 'b2', col: 3, row: '3/span 1', bg: '#D9162B', fg: '#FFFFFF', titles: { uz: 'Ingliz tili', ru: 'Английский', en: 'English' }, time: '10:00' },
     { id: 'b3', col: 4, row: '2/span 1', bg: '#56CCF2', fg: '#102A43', titles: { uz: 'Sport', ru: 'Спорт', en: 'Sport' }, time: '09:00' },
     { id: 'b4', col: 5, row: '4/span 2', bg: '#FFB088', fg: '#102A43', titles: { uz: 'Jamoa', ru: 'Команда', en: 'Team' }, time: '11:00' },
-    { id: 'b5', col: 6, row: '3/span 2', bg: '#C81E5B', fg: '#FFFFFF', titles: { uz: 'Loyiha', ru: 'Проект', en: 'Project' }, time: '10:00' },
+    { id: 'b5', col: 6, row: '3/span 2', bg: '#B8EF43', fg: '#102A43', titles: { uz: 'Loyiha', ru: 'Проект', en: 'Project' }, time: '10:00' },
     { id: 'b6', col: 2, row: '6/span 2', bg: '#56CCF2', fg: '#102A43', titles: { uz: 'O‘qish', ru: 'Чтение', en: 'Reading' }, time: '13:00' },
-    { id: 'b7', col: 4, row: '5/span 2', bg: '#B8EF43', fg: '#102A43', titles: { uz: 'Kod', ru: 'Код', en: 'Code' }, time: '12:00' }
+    { id: 'b7', col: 4, row: '5/span 2', bg: '#D9162B', fg: '#FFFFFF', titles: { uz: 'Kod', ru: 'Код', en: 'Code' }, time: '12:00' }
   ];
 
   function getLandingBlockTitle(block, lang) {
@@ -400,7 +400,7 @@
               <div class="window-bar">
                 <span>${escapeHtml(t.thisWeekTitle)}</span>
                 <div class="window-dots">
-                  <span class="w-dot" style="background:#C81E5B"></span>
+                  <span class="w-dot" style="background:#C8102E"></span>
                   <span class="w-dot" style="background:#FFB088"></span>
                   <span class="w-dot" style="background:#B8EF43"></span>
                 </div>
@@ -882,7 +882,7 @@
                       : (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local')
                         ? `<button class="btn btn-malina btn-sm" data-open-auth><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
                         : `<div class="user-chip" title="${escapeHtml(u.email || 'Notiva')}">
-                             <span class="user-avatar" style="background:${u.avatarBg || '#C81E5B'}">${avatarHtml}</span>
+                             <span class="user-avatar" style="background:${u.avatarBg || '#C8102E'}">${avatarHtml}</span>
                              <span>${escapeHtml(u.name.split(' ')[0])}</span>
                            </div>`
                     }
@@ -963,7 +963,7 @@
       : escapeHtml(t.insightNeedMoreData);
 
     const isDarkTheme = state.theme === 'dark';
-    const donutPalette = ['#C81E5B', '#56CCF2', '#B8EF43', '#FFB088', isDarkTheme ? '#E4E4EC' : '#102A43'];
+    const donutPalette = ['#B8EF43', '#56CCF2', '#D9162B', '#FFB088', isDarkTheme ? '#E4E4EC' : '#102A43'];
     const topFive = analytics.topHabits.slice(0, 5);
     const audienceListHtml = topFive.length
       ? topFive.map((h, idx) => `
@@ -1324,7 +1324,7 @@
     const doneTasks = allItems.filter((it) => window.Store.isScheduleDone(it.id, selectedDateKey)).length;
     const schedPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
-    const prioColors = { high: '#C81E5B', medium: '#56CCF2', low: '#B8EF43' };
+    const prioColors = { high: '#C8102E', medium: '#56CCF2', low: '#B8EF43' };
     const repeatLabels = { daily: t.repeatDaily, weekdays: t.repeatWeekdays, weekends: t.repeatWeekends, once: t.repeatOnce };
 
     const timelineHtml = filteredItems.length
@@ -1845,7 +1845,7 @@
         <p class="auth-page-sub">${escapeHtml(ap.setPwSub)}</p>
         ${pu ? `
           <div class="auth-google-profile-chip">
-            <span class="user-avatar" style="background:#C81E5B">${avatarHtml}</span>
+            <span class="user-avatar" style="background:#C8102E">${avatarHtml}</span>
             <div class="auth-profile-meta">
               <div class="auth-profile-name">${escapeHtml(pu.name || '')}</div>
               <div class="auth-profile-email">${escapeHtml(pu.email || '')}</div>
@@ -2045,7 +2045,7 @@
       }
 
       const isDarkTheme = state.theme === 'dark';
-    const donutPalette = ['#C81E5B', '#56CCF2', '#B8EF43', '#FFB088', isDarkTheme ? '#E4E4EC' : '#102A43'];
+    const donutPalette = ['#B8EF43', '#56CCF2', '#D9162B', '#FFB088', isDarkTheme ? '#E4E4EC' : '#102A43'];
       const segs = analytics.topHabits.slice(0, 5).map((h, i) => ({
         value: Math.max(1, h.done),
         color: donutPalette[i % donutPalette.length]

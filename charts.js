@@ -1,5 +1,5 @@
 // Notiva Pixel Charts using the EXACT 6-color Notiva brand palette
-// (#102A43 Dengiz, #C81E5B Malina, #56CCF2 Osmon, #B8EF43 Laym, #FFB088 Shaftoli, #E9F8F6 Muz)
+// (#102A43 Dengiz, #C8102E Malina, #56CCF2 Osmon, #B8EF43 Laym, #FFB088 Shaftoli, #E9F8F6 Muz)
 (function () {
   function isDark() {
     return document.documentElement.dataset.theme === 'dark';
@@ -69,7 +69,7 @@
     const nodesHtml = points.map((p) => {
       const isAct = p.day === activePt.day;
       const sz = isAct ? 8 : 4.5;
-      const fill = isAct ? '#B8EF43' : (dark ? '#56CCF2' : '#C81E5B');
+      const fill = isAct ? '#B8EF43' : (dark ? '#56CCF2' : '#C8102E');
       return `<rect x="${(p.x - sz / 2).toFixed(1)}" y="${(p.y - sz / 2).toFixed(1)}" width="${sz}" height="${sz}" rx="2" fill="${fill}" stroke="${dark ? '#09090C' : '#FFFFFF'}" stroke-width="1.5"/>`;
     }).join('');
 
@@ -297,7 +297,7 @@
       const x2 = cx + outerR * Math.cos(rad);
       const y2 = cy - outerR * Math.sin(rad);
       const active = i < filledPills;
-      const color = !active ? inactiveColor : (i < 5 ? '#D92B6B' : (i < 11 ? '#56CCF2' : '#B8EF43'));
+      const color = !active ? inactiveColor : (i < 5 ? '#D9162B' : (i < 11 ? '#56CCF2' : '#B8EF43'));
       pillsSvg += `
         <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
               stroke="${color}" stroke-width="10" stroke-linecap="round"/>
@@ -354,7 +354,7 @@
   function renderSegmentedBar(pct) {
     const totalSegs = 10;
     const filledSegs = Math.round((Math.max(0, Math.min(100, pct)) / 100) * totalSegs);
-    const tone = pct >= 75 ? '#B8EF43' : (pct >= 45 ? '#56CCF2' : '#C81E5B');
+    const tone = pct >= 75 ? '#B8EF43' : (pct >= 45 ? '#56CCF2' : '#C8102E');
     let html = '<div class="seg-bar">';
     for (let i = 0; i < totalSegs; i++) {
       const active = i < filledSegs;
