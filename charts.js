@@ -69,7 +69,7 @@
     const nodesHtml = points.map((p) => {
       const isAct = p.day === activePt.day;
       const sz = isAct ? 8 : 4.5;
-      const fill = isAct ? '#D4FF3F' : (dark ? '#56CCF2' : '#D4FF3F');
+      const fill = isAct ? '#D4FF3F' : (dark ? '#5D771D' : '#8FB826');
       return `<rect x="${(p.x - sz / 2).toFixed(1)}" y="${(p.y - sz / 2).toFixed(1)}" width="${sz}" height="${sz}" rx="2" fill="${fill}" stroke="${dark ? '#09090C' : '#FFFFFF'}" stroke-width="1.5"/>`;
     }).join('');
 
@@ -297,7 +297,7 @@
       const x2 = cx + outerR * Math.cos(rad);
       const y2 = cy - outerR * Math.sin(rad);
       const active = i < filledPills;
-      const color = !active ? inactiveColor : (i < 5 ? '#D4FF3F' : (i < 11 ? '#56CCF2' : '#D4FF3F'));
+      const color = !active ? inactiveColor : (i < 5 ? '#4C6218' : (i < 11 ? '#8EB824' : '#D4FF3F'));
       pillsSvg += `
         <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
               stroke="${color}" stroke-width="10" stroke-linecap="round"/>
@@ -354,7 +354,7 @@
   function renderSegmentedBar(pct) {
     const totalSegs = 10;
     const filledSegs = Math.round((Math.max(0, Math.min(100, pct)) / 100) * totalSegs);
-    const tone = pct >= 75 ? '#D4FF3F' : (pct >= 45 ? '#56CCF2' : '#D4FF3F');
+    const tone = pct >= 80 ? '#D4FF3F' : (pct >= 55 ? '#8FB826' : '#4E6518');
     let html = '<div class="seg-bar">';
     for (let i = 0; i < totalSegs; i++) {
       const active = i < filledSegs;

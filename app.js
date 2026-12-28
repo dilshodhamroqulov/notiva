@@ -65,6 +65,23 @@
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }
 
+  function formatHeroAccentHtml(sliceText) {
+    const escaped = escapeHtml(sliceText);
+    const targets = ['o‘yindek', 'как игру', 'like a game'];
+    for (let k = 0; k < targets.length; k++) {
+      const word = targets[k];
+      const idx = escaped.indexOf(word);
+      if (idx !== -1) {
+        return (
+          escaped.slice(0, idx) +
+          `<span class="hero-accent-word">${word}</span>` +
+          escaped.slice(idx + word.length)
+        );
+      }
+    }
+    return escaped;
+  }
+
   function startHeroTypewriter(lang) {
     clearTimeout(heroTypeTimer);
     const liveEl = document.getElementById('heroTypedText');
@@ -77,7 +94,7 @@
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (reduced || lastTypedHeroKey === typeKey) {
-      liveEl.innerHTML = `${escapeHtml(fullText)}<span class="type-cursor" aria-hidden="true"></span>`;
+      liveEl.innerHTML = `${formatHeroAccentHtml(fullText)}<span class="type-cursor" aria-hidden="true"></span>`;
       return;
     }
 
@@ -90,7 +107,7 @@
       if (!target) return;
       i++;
       const slice = chars.slice(0, i).join('');
-      target.innerHTML = `${escapeHtml(slice)}<span class="type-cursor" aria-hidden="true"></span>`;
+      target.innerHTML = `${formatHeroAccentHtml(slice)}<span class="type-cursor" aria-hidden="true"></span>`;
       if (i < chars.length) {
         const ch = chars[i - 1];
         const pause = ch === ' ' ? 28 : 46;
@@ -339,8 +356,8 @@
                   ${window.PixelIcons.renderCatMascot(82)}
                 </button>
                 <div>
-                  <h2 style="font-size:32px;font-weight:700;color:#102A43">${escapeHtml(t.ctaBannerTitle)}</h2>
-                  <p style="font-size:17px;color:#102A43;margin-top:4px">${escapeHtml(t.ctaBannerDesc)}</p>
+                  <h2 style="font-size:30px;font-weight:700;color:#0A0A0A">${escapeHtml(t.ctaBannerTitle)}</h2>
+                  <p style="font-size:16px;color:#3A3F45;margin-top:4px">${escapeHtml(t.ctaBannerDesc)}</p>
                 </div>
               </div>
               <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -400,9 +417,9 @@
               <div class="window-bar">
                 <span>${escapeHtml(t.thisWeekTitle)}</span>
                 <div class="window-dots">
-                  <span class="w-dot" style="background:#C8102E"></span>
-                  <span class="w-dot" style="background:#FFB088"></span>
-                  <span class="w-dot" style="background:#B8EF43"></span>
+                  <span class="w-dot" style="background:#D4FF3F"></span>
+                  <span class="w-dot" style="background:#8A8A8A"></span>
+                  <span class="w-dot" style="background:#38383D"></span>
                 </div>
               </div>
               <div class="week-schedule-scroll">
@@ -498,7 +515,7 @@
                       <div class="period-bar-row">
                         <div class="period-bar-head">
                           <span>${escapeHtml(slot.label)}</span>
-                          <span style="font-family:var(--font-pixel);font-size:15px">${slot.pct}%</span>
+                          <span style="font-family:var(--font-mono);font-size:14px;font-weight:700">${slot.pct}%</span>
                         </div>
                         <div class="period-bar-track">
                           <div class="period-bar-fill" style="width:${slot.pct}%;background:${slot.color}"></div>
@@ -542,7 +559,7 @@
       <!-- Section 4 (Home-Only): Offline Native App Downloads (Android, Windows, macOS) -->
       <section class="landing-section" id="downloads">
         <div class="section-header">
-          <span class="subpage-badge" style="background:#B8EF43;color:#102A43;margin-bottom:10px">${escapeHtml(t.homeExtra.downloadsBadge)}</span>
+          <span class="subpage-badge" style="background:#D4FF3F;color:#0A0A0A;margin-bottom:10px">${escapeHtml(t.homeExtra.downloadsBadge)}</span>
           <h2 class="section-heading">${escapeHtml(t.homeExtra.downloadsHeading)}</h2>
           <p class="section-sub">${escapeHtml(t.homeExtra.downloadsSub)}</p>
         </div>
@@ -580,7 +597,7 @@
     return `
       <section class="subpage-header">
         <button type="button" class="breadcrumb-btn" data-landing-page="home">← ${escapeHtml(t.backToHome)}</button>
-        <span class="subpage-badge" style="background:#B8EF43;color:#102A43">${escapeHtml(p.featuresBadge)}</span>
+        <span class="subpage-badge" style="background:#D4FF3F;color:#0A0A0A">${escapeHtml(p.featuresBadge)}</span>
         <h1 class="subpage-title">${escapeHtml(p.featuresTitle)}</h1>
         <p class="subpage-lead">${escapeHtml(p.featuresLead)}</p>
         <div class="stat-chips-row">
@@ -645,7 +662,7 @@
     return `
       <section class="subpage-header">
         <button type="button" class="breadcrumb-btn" data-landing-page="home">← ${escapeHtml(t.backToHome)}</button>
-        <span class="subpage-badge" style="background:#56CCF2;color:#102A43">${escapeHtml(p.howBadge)}</span>
+        <span class="subpage-badge" style="background:#D4FF3F;color:#0A0A0A">${escapeHtml(p.howBadge)}</span>
         <h1 class="subpage-title">${escapeHtml(p.howTitle)}</h1>
         <p class="subpage-lead">${escapeHtml(p.howLead)}</p>
       </section>
@@ -1324,7 +1341,7 @@
     const doneTasks = allItems.filter((it) => window.Store.isScheduleDone(it.id, selectedDateKey)).length;
     const schedPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
-    const prioColors = { high: '#C8102E', medium: '#56CCF2', low: '#B8EF43' };
+    const prioColors = { high: '#D4FF3F', medium: '#A6D42B', low: '#6E8C22' };
     const repeatLabels = { daily: t.repeatDaily, weekdays: t.repeatWeekdays, weekends: t.repeatWeekends, once: t.repeatOnce };
 
     const timelineHtml = filteredItems.length
@@ -1447,7 +1464,7 @@
     const bestPeriodKey = analytics.bestTimeOfDay ? analytics.bestTimeOfDay.period : null;
     const bestPeriodPct = analytics.bestTimeOfDay ? analytics.bestTimeOfDay.pct : 0;
 
-    const periodColors = { morning: '#B8EF43', afternoon: '#56CCF2', evening: '#FFB088' };
+    const periodColors = { morning: '#D4FF3F', afternoon: '#A6D42B', evening: '#6E8C22' };
     const periodBarsHtml = analytics.timeOfDayStats.map((p) => `
       <div class="period-bar-row">
         <div class="period-bar-head">

@@ -199,8 +199,8 @@ window.I18N = {
       energyTitle: 'Kun qismlari bo‘yicha energiya taqsimoti',
       energySlots: [
         { label: 'Ertalab (06:00 – 12:00)', pct: 58, color: '#D4FF3F' },
-        { label: 'Kunduzi (12:00 – 17:00)', pct: 29, color: '#56CCF2' },
-        { label: 'Kechqurun (17:00 – 23:00)', pct: 13, color: '#FFB088' }
+        { label: 'Kunduzi (12:00 – 17:00)', pct: 29, color: '#A6D42B' },
+        { label: 'Kechqurun (17:00 – 23:00)', pct: 13, color: '#789C20' }
       ],
       metrics: [
         { num: '31 kun', label: 'Oylik matritsa' },
@@ -211,8 +211,8 @@ window.I18N = {
       audienceSub: 'Maqsadingiz qanday bo‘lishidan qat’i nazar, kundalik intizomni oson va zavqli qiladi.',
       personas: [
         { icon: 'book', bg: '#D4FF3F', title: 'Talabalar & Abituriyentlar', desc: 'IELTS, DTM yoki kodlash darslarini har kuni belgilab, imtihongacha uzluksiz seriya yig‘ing.' },
-        { icon: 'laptop', bg: '#56CCF2', title: 'Dasturchilar & Frilanserlar', desc: 'Chuqur fokus bloklarini soatbay rejalashtiring va qaysi kunlarda unumdorligingiz eng yuqori ekanini ko‘ring.' },
-        { icon: 'run', bg: '#FFB088', title: 'Sport & Sog‘lom turmush', desc: 'Erta uyg‘onish, suv balansi, mashg‘ulotlar va 23:00 uyqu rejimini bitta jadvalda nazorat qiling.' },
+        { icon: 'laptop', bg: '#A6D42B', title: 'Dasturchilar & Frilanserlar', desc: 'Chuqur fokus bloklarini soatbay rejalashtiring va qaysi kunlarda unumdorligingiz eng yuqori ekanini ko‘ring.' },
+        { icon: 'run', bg: '#789C20', title: 'Sport & Sog‘lom turmush', desc: 'Erta uyg‘onish, suv balansi, mashg‘ulotlar va 23:00 uyqu rejimini bitta jadvalda nazorat qiling.' },
         { icon: 'rocket', bg: '#D4FF3F', title: 'Tadbirkorlar & Ijodkorlar', desc: 'Uchrashuvlar, loyiha bosqichlari va kunlik xulosalarni tartibli olib boring.' }
       ],
       reviewsHeading: 'Foydalanuvchilar taassurotlari',
@@ -236,7 +236,7 @@ window.I18N = {
           file: 'Notiva-Android.apk'
         },
         {
-          icon: 'windows', bg: '#56CCF2', btnCls: 'btn-osmon',
+          icon: 'windows', bg: '#A6D42B', btnCls: 'btn-osmon',
           title: 'Windows',
           sub: 'Windows 10 / 11 • O‘rnatish shart emas',
           meta: 'v1.0 • 449 KB • Portable EXE',
@@ -245,7 +245,7 @@ window.I18N = {
           file: 'Notiva-Windows.exe'
         },
         {
-          icon: 'apple', bg: '#FFB088', btnCls: 'btn-shaftoli',
+          icon: 'apple', bg: '#789C20', btnCls: 'btn-shaftoli',
           title: 'macOS',
           sub: 'Apple Silicon (M1–M4) & Intel • Native',
           meta: 'v1.0 • 174 KB • Notiva.app ZIP',
@@ -292,13 +292,13 @@ window.I18N = {
           points: ['Bir bosishda belgilash va "Bugunga o‘tish" tugmasi', 'Har bir odat uchun maqsad, bajarildi, qoldi va progress %', 'Joriy va eng uzun ketma-ket seriya (Streak) hisobi']
         },
         {
-          icon: 'calendar', bg: '#56CCF2',
+          icon: 'calendar', bg: '#A6D42B',
           title: 'Kunlik Vaqt-Blokli Jadval',
           desc: 'Kuningizni ertalab, kunduzi va kechqurun bloklariga bo‘ling. Odatga bog‘langan vazifa bajarilsa, odat ham avtomatik belgilanadi.',
           points: ['Ustuvorlik darajasi (Yuqori / O‘rta / Past) va rangli vaqt chizig‘i', 'Har kuni, ish kunlari, dam olish yoki bir martalik takrorlanish', 'Har bir kun uchun shaxsiy xulosa va eslatma daftari']
         },
         {
-          icon: 'crown', bg: '#FFB088',
+          icon: 'crown', bg: '#789C20',
           title: 'Eng Effektiv Kunlar Tahlili',
           desc: 'Qaysi hafta kuni (Du–Ya) va kunning qaysi qismida eng samarali ekanligingizni aniq raqamlarda bilib oling.',
           points: ['Haftaning eng kuchli va diqqat talab qiluvchi kunlari reytingi', 'Oylik faollik issiqlik xaritasi — kunni bosib jadvalga o‘ting', 'Ma’lumotlaringiz asosida avtomatik aqlli tavsiyalar']
@@ -316,7 +316,7 @@ window.I18N = {
           points: ['Jonli piksel animatsiyali mushukcha (ko‘z qisish, dum, quvonch)', 'Har bir odat va reja bajarilganda darhol +XP reaksiya', 'Qiziqarli va ko‘zni charchatmaydigan o‘yin muhiti']
         },
         {
-          icon: 'rocket', bg: '#56CCF2',
+          icon: 'rocket', bg: '#A6D42B',
           title: 'Xavfsiz Kabinet, Backup & PWA',
           desc: 'Haqiqiy Google hisobingiz bilan alohida kabinet oching, ma’lumotlaringizni JSON faylga saqlang va telefon/kompyuterga ilova sifatida o‘rnating.',
           points: ['Har bir Google hisob uchun alohida izolyatsiyalangan ma’lumotlar', '1 bosishda JSON eksport va tiklash (Backup)', 'O‘zbek, Rus va Ingliz tillari + Yorug‘/Qorong‘i mavzu']
@@ -653,8 +653,8 @@ window.I18N = {
       energyTitle: 'Распределение энергии в течение дня',
       energySlots: [
         { label: 'Утро (06:00 – 12:00)', pct: 58, color: '#D4FF3F' },
-        { label: 'День (12:00 – 17:00)', pct: 29, color: '#56CCF2' },
-        { label: 'Вечер (17:00 – 23:00)', pct: 13, color: '#FFB088' }
+        { label: 'День (12:00 – 17:00)', pct: 29, color: '#A6D42B' },
+        { label: 'Вечер (17:00 – 23:00)', pct: 13, color: '#789C20' }
       ],
       metrics: [
         { num: '31 день', label: 'Матрица месяца' },
@@ -665,8 +665,8 @@ window.I18N = {
       audienceSub: 'Независимо от ваших целей, Notiva делает ежедневную дисциплину лёгкой и приятной.',
       personas: [
         { icon: 'book', bg: '#D4FF3F', title: 'Студенты и абитуриенты', desc: 'Отмечайте IELTS, учёбу и практику каждый день — собирайте непрерывную серию до экзаменов.' },
-        { icon: 'laptop', bg: '#56CCF2', title: 'Разработчики и фрилансеры', desc: 'Планируйте блоки глубокого фокуса по часам и находите свои самые продуктивные дни.' },
-        { icon: 'run', bg: '#FFB088', title: 'Спорт и здоровье', desc: 'Ранний подъём, баланс воды, тренировки и сон в 23:00 в одной удобной системе.' },
+        { icon: 'laptop', bg: '#A6D42B', title: 'Разработчики и фрилансеры', desc: 'Планируйте блоки глубокого фокуса по часам и находите свои самые продуктивные дни.' },
+        { icon: 'run', bg: '#789C20', title: 'Спорт и здоровье', desc: 'Ранний подъём, баланс воды, тренировки и сон в 23:00 в одной удобной системе.' },
         { icon: 'rocket', bg: '#D4FF3F', title: 'Предприниматели и авторы', desc: 'Держите встречи, этапы проектов и итоги дня под полным контролем.' }
       ],
       reviewsHeading: 'Что говорят пользователи',
@@ -690,7 +690,7 @@ window.I18N = {
           file: 'Notiva-Android.apk'
         },
         {
-          icon: 'windows', bg: '#56CCF2', btnCls: 'btn-osmon',
+          icon: 'windows', bg: '#A6D42B', btnCls: 'btn-osmon',
           title: 'Windows',
           sub: 'Windows 10 / 11 • Без установки',
           meta: 'v1.0 • 449 KB • Portable EXE',
@@ -699,7 +699,7 @@ window.I18N = {
           file: 'Notiva-Windows.exe'
         },
         {
-          icon: 'apple', bg: '#FFB088', btnCls: 'btn-shaftoli',
+          icon: 'apple', bg: '#789C20', btnCls: 'btn-shaftoli',
           title: 'macOS',
           sub: 'Apple Silicon (M1–M4) и Intel • Native',
           meta: 'v1.0 • 174 KB • Notiva.app ZIP',
@@ -746,13 +746,13 @@ window.I18N = {
           points: ['Отметка в 1 клик и кнопка «К сегодня»', 'Цель, выполнено, осталось и прогресс в %', 'Подсчёт текущей и лучшей серии (Streak)']
         },
         {
-          icon: 'calendar', bg: '#56CCF2',
+          icon: 'calendar', bg: '#A6D42B',
           title: 'Почасовое расписание дня',
           desc: 'Разбивайте день на утро, день и вечер. Задачи, связанные с привычками, синхронизируются автоматически.',
           points: ['Приоритеты (Высокий / Средний / Низкий)', 'Повтор: каждый день, будни, выходные или разово', 'Ежедневная заметка и рефлексия']
         },
         {
-          icon: 'crown', bg: '#FFB088',
+          icon: 'crown', bg: '#789C20',
           title: 'Аналитика самых эффективных дней',
           desc: 'Узнайте точный день недели и время суток, когда ваша продуктивность на пике.',
           points: ['Рейтинг дней недели (Пн–Вс) и пиковые даты', 'Интерактивная тепловая карта месяца', 'Умные персональные рекомендации']
@@ -770,7 +770,7 @@ window.I18N = {
           points: ['Живая пиксельная анимация (моргание, хвост, прыжок)', 'Мгновенная реакция при выполнении задач', 'Комфортный визуальный стиль без усталости глаз']
         },
         {
-          icon: 'rocket', bg: '#56CCF2',
+          icon: 'rocket', bg: '#A6D42B',
           title: 'Личный кабинет, Backup и PWA',
           desc: 'Реальный вход через Google, отдельный кабинет для каждого аккаунта, резервные копии JSON и установка как приложение.',
           points: ['Изолированные данные для каждого Google аккаунта', 'Экспорт и восстановление JSON в 1 клик', '3 языка (UZ/RU/EN) и Светлая/Тёмная тема']
@@ -1107,8 +1107,8 @@ window.I18N = {
       energyTitle: 'Daily Peak Energy Split',
       energySlots: [
         { label: 'Morning (06:00 – 12:00)', pct: 58, color: '#D4FF3F' },
-        { label: 'Afternoon (12:00 – 17:00)', pct: 29, color: '#56CCF2' },
-        { label: 'Evening (17:00 – 23:00)', pct: 13, color: '#FFB088' }
+        { label: 'Afternoon (12:00 – 17:00)', pct: 29, color: '#A6D42B' },
+        { label: 'Evening (17:00 – 23:00)', pct: 13, color: '#789C20' }
       ],
       metrics: [
         { num: '31 Days', label: 'Monthly Matrix' },
@@ -1119,8 +1119,8 @@ window.I18N = {
       audienceSub: 'Whatever your goals are, Notiva turns daily discipline into a visual, rewarding routine.',
       personas: [
         { icon: 'book', bg: '#D4FF3F', title: 'Students & Learners', desc: 'Track exam prep, IELTS, and coding practice daily to build unbroken study streaks.' },
-        { icon: 'laptop', bg: '#56CCF2', title: 'Developers & Freelancers', desc: 'Time-block deep work sessions and spot the exact weekdays your output peaks.' },
-        { icon: 'run', bg: '#FFB088', title: 'Fitness & Wellness', desc: 'Keep early wake-ups, hydration, workouts, and sleep schedules aligned in one grid.' },
+        { icon: 'laptop', bg: '#A6D42B', title: 'Developers & Freelancers', desc: 'Time-block deep work sessions and spot the exact weekdays your output peaks.' },
+        { icon: 'run', bg: '#789C20', title: 'Fitness & Wellness', desc: 'Keep early wake-ups, hydration, workouts, and sleep schedules aligned in one grid.' },
         { icon: 'rocket', bg: '#D4FF3F', title: 'Founders & Creators', desc: 'Manage weekly meetings, milestones, and daily reflections without clutter.' }
       ],
       reviewsHeading: 'What early users say',
@@ -1144,7 +1144,7 @@ window.I18N = {
           file: 'Notiva-Android.apk'
         },
         {
-          icon: 'windows', bg: '#56CCF2', btnCls: 'btn-osmon',
+          icon: 'windows', bg: '#A6D42B', btnCls: 'btn-osmon',
           title: 'Windows',
           sub: 'Windows 10 / 11 • Portable EXE',
           meta: 'v1.0 • 449 KB • No install needed',
@@ -1153,7 +1153,7 @@ window.I18N = {
           file: 'Notiva-Windows.exe'
         },
         {
-          icon: 'apple', bg: '#FFB088', btnCls: 'btn-shaftoli',
+          icon: 'apple', bg: '#789C20', btnCls: 'btn-shaftoli',
           title: 'macOS',
           sub: 'Apple Silicon (M1–M4) & Intel',
           meta: 'v1.0 • 174 KB • Notiva.app ZIP',
@@ -1200,13 +1200,13 @@ window.I18N = {
           points: ['One-tap checkboxes & "Jump to Today" shortcut', 'Per-habit goal, completed, remaining, and % bar', 'Current & all-time longest streak tracking']
         },
         {
-          icon: 'calendar', bg: '#56CCF2',
+          icon: 'calendar', bg: '#A6D42B',
           title: 'Time-Blocked Daily Schedule',
           desc: 'Organize morning, afternoon, and evening blocks. Linked tasks automatically check off your habit matrix.',
           points: ['High / Medium / Low priority levels & timeline view', 'Daily, weekdays, weekends, or single-date repeats', 'Built-in daily reflection notes']
         },
         {
-          icon: 'crown', bg: '#FFB088',
+          icon: 'crown', bg: '#789C20',
           title: 'Most Effective Day Analytics',
           desc: 'Pinpoint your strongest day of the week and peak time of day backed by real completion data.',
           points: ['Mon–Sun effectiveness bars & monthly peak date', 'Interactive monthly heatmap — tap any day to open its schedule', 'Automated personal insights & momentum tracking']
@@ -1224,7 +1224,7 @@ window.I18N = {
           points: ['Live pixel animations: blinking, tail wag, ear twitch & hop', 'Instant heart & sparkle reaction when you check off habits', 'Calm, distraction-free light and true-black dark themes']
         },
         {
-          icon: 'rocket', bg: '#56CCF2',
+          icon: 'rocket', bg: '#A6D42B',
           title: 'Personal Workspace, Backup & PWA',
           desc: 'Sign in with real Google OAuth, export JSON backups anytime, and install Notiva on mobile or desktop.',
           points: ['Isolated workspace per verified Google account', 'One-click JSON export & restore backup', 'UZ / RU / EN languages + Light & Dark themes']
