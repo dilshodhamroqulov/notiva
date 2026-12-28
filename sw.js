@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notiva-tracker-v41';
+const CACHE_NAME = 'notiva-tracker-v42';
 const ASSETS = [
   './',
   './index.html',
@@ -31,7 +31,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
-  // Never intercept OAuth, API, or binary installer downloads!
+  // Never intercept cross-origin requests (Google Fonts, etc.), OAuth, API, or binary downloads!
+  if (reqUrl.origin !== self.location.origin) return;
   if (reqUrl.pathname.startsWith('/api/') || reqUrl.pathname.startsWith('/downloads/')) return;
   event.respondWith(
     fetch(event.request)

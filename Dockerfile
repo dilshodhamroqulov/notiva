@@ -6,6 +6,7 @@ RUN groupadd -g 10001 notiva \
 WORKDIR /app
 
 COPY index.html styles.css app.js store.js analytics.js charts.js i18n.js icons.js config.js icon.svg manifest.json sw.js server.py ./
+COPY fonts ./fonts
 COPY downloads ./downloads
 
 RUN mkdir -p /app/.server-data/users \
