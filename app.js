@@ -101,21 +101,36 @@
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }
 
-  function formatHeroAccentHtml(sliceText) {
-    const escaped = escapeHtml(sliceText);
+  function formatHeroTypedHtml(sliceText, includeCursor = true) {
+    const cursorHtml = includeCursor ? '<span class="type-cursor" aria-hidden="true"></span>' : '';
+    if (!sliceText) return cursorHtml;
+
+    const wrapTail = (str) => {
+      const chs = Array.from(str);
+      if (!chs.length) return cursorHtml;
+      const last = chs[chs.length - 1];
+      const head = escapeHtml(chs.slice(0, -1).join(''));
+      if (includeCursor && last !== ' ') {
+        return `${head}<span class="type-tail">${escapeHtml(last)}${cursorHtml}</span>`;
+      }
+      return `${head}${escapeHtml(last)}${cursorHtml}`;
+    };
+
     const targets = ['o‘yindek', 'как игру', 'like a game'];
     for (let k = 0; k < targets.length; k++) {
       const word = targets[k];
-      const idx = escaped.indexOf(word);
+      const idx = sliceText.indexOf(word);
       if (idx !== -1) {
-        return (
-          escaped.slice(0, idx) +
-          `<span class="hero-accent-word">${word}</span>` +
-          escaped.slice(idx + word.length)
-        );
+        const before = escapeHtml(sliceText.slice(0, idx));
+        const wordEnd = idx + word.length;
+        if (wordEnd === sliceText.length) {
+          return `${before}<span class="hero-accent-word">${wrapTail(word)}</span>`;
+        }
+        const after = sliceText.slice(wordEnd);
+        return `${before}<span class="hero-accent-word">${escapeHtml(word)}</span>${wrapTail(after)}`;
       }
     }
-    return escaped;
+    return wrapTail(sliceText);
   }
 
   function startHeroTypewriter(lang) {
@@ -130,7 +145,7 @@
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (reduced || lastTypedHeroKey === typeKey) {
-      liveEl.innerHTML = `${formatHeroAccentHtml(fullText)}<span class="type-cursor" aria-hidden="true"></span>`;
+      liveEl.innerHTML = formatHeroTypedHtml(fullText, true);
       return;
     }
 
@@ -143,7 +158,7 @@
       if (!target) return;
       i++;
       const slice = chars.slice(0, i).join('');
-      target.innerHTML = `${formatHeroAccentHtml(slice)}<span class="type-cursor" aria-hidden="true"></span>`;
+      target.innerHTML = formatHeroTypedHtml(slice, true);
       if (i < chars.length) {
         const ch = chars[i - 1];
         const pause = ch === ' ' ? 28 : 46;
@@ -432,7 +447,7 @@
       <section class="hero-grid">
         <div class="hero-left">
           <h1 class="hero-title hero-type-wrap" data-type-text="${escapeHtml(t.heroTitle)}">
-            <span class="hero-title-ghost" aria-hidden="true">${escapeHtml(t.heroTitle)}</span>
+            <span class="hero-title-ghost" aria-hidden="true">${formatHeroTypedHtml(t.heroTitle, true)}</span>
             <span class="hero-title-live" id="heroTypedText"></span>
           </h1>
           <p class="hero-desc">${escapeHtml(t.heroDesc)}</p>
@@ -2535,6 +2550,7 @@
           inp.type = showing ? 'password' : 'text';
           eyeBtn.innerHTML = ic(showing ? 'eye' : 'eyeOff', 17);
           eyeBtn.classList.toggle('is-showing', !showing);
+          eyeBtn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
         }
         return;
       }

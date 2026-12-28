@@ -306,7 +306,9 @@ a:not(.btn):hover { color: #0A0A0A; text-decoration: underline; text-decoration-
 }
 
 .btn-malina,
-.btn-laym {
+a.btn-malina,
+.btn-laym,
+a.btn-laym {
   background: #D4FF3F;
   color: #0A0A0A;
   border: 2px solid #0A0A0A;
@@ -676,8 +678,10 @@ a:not(.btn):hover { color: #0A0A0A; text-decoration: underline; text-decoration-
 [data-theme="light"] .hero-accent-word {
   color: #0A0A0A;
   background: #D4FF3F;
-  padding: 0 8px;
+  padding: 0 6px;
   border-radius: 6px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .hero-type-wrap {
@@ -695,20 +699,30 @@ a:not(.btn):hover { color: #0A0A0A; text-decoration: underline; text-decoration-
   display: block;
 }
 
+.type-tail {
+  display: inline;
+  white-space: nowrap;
+}
+
 .type-cursor {
   display: inline-block;
-  width: 0.14em;
-  height: 0.84em;
-  margin-left: 0.08em;
-  vertical-align: -0.06em;
+  width: 0.11em;
+  height: 0.78em;
+  margin-left: 0.06em;
+  vertical-align: -0.05em;
   background: var(--laym);
   border-radius: 2px;
   animation: typeCursorBlink 0.85s steps(2, end) infinite;
 }
 
+[data-theme="light"] .type-cursor {
+  background: #0A0A0A;
+  box-shadow: 2px 2px 0 #D4FF3F;
+}
+
 [data-theme="dark"] .type-cursor {
   background: var(--laym);
-  box-shadow: 0 0 12px rgba(184, 239, 67, 0.55);
+  box-shadow: 0 0 12px rgba(212, 255, 63, 0.55);
 }
 
 @keyframes typeCursorBlink {
