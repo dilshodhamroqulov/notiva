@@ -480,16 +480,25 @@ a:not(.btn):hover { color: var(--malina); }
 }
 
 .landing-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
+  position: sticky;
+  top: 12px;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
   align-items: center;
-  justify-content: space-between;
-  padding: 11px 20px;
-  background: var(--bg-card);
+  padding: 10px 18px;
+  background: rgba(18, 18, 22, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1.5px solid var(--border-main);
-  border-radius: 14px;
-  box-shadow: var(--shadow-card);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="light"] .landing-nav {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 24px rgba(16, 42, 67, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .brand-lockup {
@@ -497,6 +506,7 @@ a:not(.btn):hover { color: var(--malina); }
   align-items: center;
   gap: 10px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .brand-wordmark {
@@ -508,32 +518,46 @@ a:not(.btn):hover { color: var(--malina); }
 }
 
 .landing-nav-pages {
-  display: flex;
+  justify-self: center;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   background: var(--bg-surface);
   border: 1.5px solid var(--border-main);
-  border-radius: 11px;
+  border-radius: 12px;
   padding: 4px;
 }
 
 .nav-page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: none;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 7px 14px;
+  padding: 7px 13px;
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
 }
 
 .nav-page-link:hover {
   color: var(--text-main);
   background: var(--bg-surface-hover);
+}
+
+.nav-page-link.nav-dl-link {
+  color: var(--text-main);
+}
+
+.nav-page-link.nav-dl-link:hover {
+  background: rgba(86, 204, 242, 0.16);
+  color: var(--osmon);
 }
 
 .nav-page-link.active {
@@ -542,27 +566,31 @@ a:not(.btn):hover { color: var(--malina); }
 }
 
 .landing-nav-actions {
+  justify-self: end;
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
   align-items: center;
 }
 
 .nav-login-link {
-  border: none;
-  background: transparent;
+  border: 1.5px solid var(--border-main);
+  background: var(--bg-surface);
   color: var(--text-main);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 7px 14px;
+  border-radius: 9px;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
 }
 .nav-login-link:hover {
-  background: var(--bg-surface);
-  color: var(--malina);
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text-main);
+  transform: translateY(-1px);
 }
 
 .theme-toggle-btn {
@@ -3120,6 +3148,26 @@ a:not(.btn):hover { color: var(--malina); }
   .features-grid, .deep-features-grid, .how-steps-grid, .tips-grid-4, .pricing-grid-3, .persona-grid-4, .reviews-grid-3, .downloads-grid-3 { grid-template-columns: repeat(2, 1fr); }
   .analytics-hero-grid { grid-template-columns: repeat(2, 1fr); }
   .analytics-main-grid, .schedule-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 980px) {
+  .landing-nav {
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+  .landing-nav-pages {
+    grid-column: 1 / -1;
+    order: 3;
+    justify-self: stretch;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .nav-page-link {
+    padding: 7px 8px;
+    font-size: 12.5px;
+  }
 }
 
 @media (max-width: 780px) {

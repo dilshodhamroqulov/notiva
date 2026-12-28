@@ -738,7 +738,7 @@
             </div>
 
             <div class="landing-nav-pages" role="navigation" aria-label="Site sections">
-              <button type="button" class="nav-page-link" data-go-downloads>${escapeHtml(t.navDownloads)}</button>
+              <button type="button" class="nav-page-link nav-dl-link" data-go-downloads>${ic('download', 14)}<span>${escapeHtml(t.navDownloads)}</span></button>
               <button type="button" class="nav-page-link ${landingPage === 'features' ? 'active' : ''}" data-landing-page="features">${escapeHtml(t.navFeatures)}</button>
               <button type="button" class="nav-page-link ${landingPage === 'how' ? 'active' : ''}" data-landing-page="how">${escapeHtml(t.howHeading)}</button>
             </div>
