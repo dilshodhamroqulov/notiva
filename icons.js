@@ -209,6 +209,27 @@
     apple: `
       <path d="M12 7c2-2 5-2 6 1 1 3 0 9-3 12-1 1-2 1-3 0-1 1-2 1-3 0-3-3-4-9-3-12 1-3 4-3 6-1z" class="ic-fill ic-stroke"/>
       <path d="M12 6c0-2 1.5-3.5 3.5-4" class="ic-stroke"/>
+    `,
+    user: `
+      <circle cx="12" cy="8" r="4" class="ic-fill ic-stroke"/>
+      <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" class="ic-stroke"/>
+    `,
+    eye: `
+      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" class="ic-fill ic-stroke"/>
+      <circle cx="12" cy="12" r="3" class="ic-stroke"/>
+    `,
+    eyeOff: `
+      <path d="M3 3l18 18" class="ic-stroke"/>
+      <path d="M10.6 6.2A10.6 10.6 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 4" class="ic-stroke"/>
+      <path d="M6.6 6.6C3.9 8.3 2 12 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9" class="ic-stroke"/>
+    `,
+    camera: `
+      <path d="M4 8h3l2-2h6l2 2h3v11H4V8z" class="ic-fill ic-stroke"/>
+      <circle cx="12" cy="13" r="3" class="ic-stroke"/>
+    `,
+    lock: `
+      <rect x="5" y="11" width="14" height="9" rx="2" class="ic-fill ic-stroke"/>
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" class="ic-stroke"/>
     `
   };
 

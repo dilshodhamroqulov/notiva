@@ -7,7 +7,41 @@
   let landingPreviewDay = 2; // 0..6 (Wed=2 peak day default)
   let openFaqIdx = 0;
   let mobileMenuOpen = false;
+  let showFullMatrix = false;
+  let profileNotice = { type: '', message: '' };
+  let profilePwNotice = { type: '', message: '' };
+  let profileDraftPhoto = null;
+  let profileBusy = false;
   const THREE_DOTS_SVG = '<svg width="18" height="18" viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="2" width="4" height="4" fill="currentColor"/><rect x="7" y="7" width="4" height="4" fill="currentColor"/><rect x="7" y="12" width="4" height="4" fill="currentColor"/></svg>';
+
+  function apiBaseUrl() {
+    return window.NOTIVA_OFFLINE_APP ? window.Store.getCloudOrigin() : '';
+  }
+
+  function apiFetch(path, options = {}) {
+    const isNative = Boolean(window.NOTIVA_OFFLINE_APP);
+    const headers = Object.assign({ 'X-Requested-With': 'NotivaApp' }, options.headers || {});
+    if (isNative) {
+      headers['X-Notiva-Client'] = 'mobile-app';
+      const tok = window.Store.getState().authToken;
+      if (tok && !headers['Authorization']) headers['Authorization'] = 'Bearer ' + tok;
+    }
+    return fetch(apiBaseUrl() + path, Object.assign({
+      credentials: isNative ? 'omit' : 'same-origin'
+    }, options, { headers }));
+  }
+
+  function renderPasswordField(id, label, placeholder, autocomplete) {
+    return `
+      <div class="form-group">
+        <label for="${id}">${escapeHtml(label)}</label>
+        <div class="pw-input-wrap">
+          <input type="password" id="${id}" autocomplete="${autocomplete}" placeholder="${escapeHtml(placeholder)}" required />
+          <button type="button" class="pw-eye-btn" data-toggle-pw="${id}" aria-label="Show password">${ic('eye', 17)}</button>
+        </div>
+      </div>
+    `;
+  }
   let lastTypedHeroKey = '';
   let heroTypeTimer = null;
   let revealObserver = null;
@@ -881,6 +915,8 @@
       innerViewHtml = renderDashboardView(state, analytics, t);
     } else if (state.activeView === 'schedule') {
       innerViewHtml = renderScheduleView(state, analytics, t);
+    } else if (state.activeView === 'profile') {
+      innerViewHtml = renderProfileView(state, t);
     } else {
       innerViewHtml = renderAnalyticsView(state, analytics, t);
     }
@@ -890,6 +926,8 @@
         ${mName}
       </button>
     `).join('');
+
+    const showMonthBar = state.activeView === 'analytics' || (state.activeView === 'dashboard' && showFullMatrix);
 
     return `
       <div class="app-shell">
@@ -913,6 +951,9 @@
                     <button class="app-nav-btn ${state.activeView === 'analytics' ? 'active' : ''}" data-go-view="analytics">
                       ${ic('chart', 17)}<span>${t.navAnalytics}</span>
                     </button>
+                    <button class="app-nav-btn ${state.activeView === 'profile' ? 'active' : ''}" data-go-view="profile">
+                      ${ic('user', 17)}<span>${t.navProfile}</span>
+                    </button>
                   </nav>
 
                   <div class="topbar-right">
@@ -924,56 +965,24 @@
                       <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
                     </div>
 
-                    <button class="icon-sq-btn" id="btnOpenSettings" title="${t.settings}">${ic('settings', 17)}</button>
-
                     ${isGuest
                       ? `<button class="btn btn-white btn-sm demo-exit-btn" data-exit-demo title="${escapeHtml(t.exitDemoBtn)}">${escapeHtml(t.exitDemoBtn)}</button>
-                         <button class="btn btn-malina btn-sm" data-open-auth><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
-                      : (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local')
-                        ? `<button class="btn btn-malina btn-sm" data-open-auth><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
-                        : `<div class="user-chip" title="${escapeHtml(u.email || 'Notiva')}">
-                             <span class="user-avatar" style="background:${u.avatarBg || '#C8102E'}">${avatarHtml}</span>
-                             <span>${escapeHtml(u.name.split(' ')[0])}</span>
-                           </div>`
+                         <button class="btn btn-malina btn-sm" data-open-auth="login"><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
+                      : `<button type="button" class="user-chip ${state.activeView === 'profile' ? 'is-active' : ''}" data-go-view="profile" title="${escapeHtml(u.email || 'Notiva')}">
+                           <span class="user-avatar" style="background:${u.avatarBg || '#D4FF3F'};color:#0A0A0A">${avatarHtml}</span>
+                           <span>${escapeHtml(u.name.split(' ')[0])}</span>
+                         </button>
+                         <button class="icon-sq-btn" id="btnLogout" title="${t.signOut}">${ic('logout', 17)}</button>`
                     }
-
-                    ${(isGuest || (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local')) ? '' : `<button class="icon-sq-btn" id="btnLogout" title="${t.signOut}">${ic('logout', 17)}</button>`}
                   </div>
 
                   <div class="mobile-dash-right">
-                    ${isGuest
-                      ? `<button class="btn btn-malina btn-sm mobile-cta-sm" data-open-auth="login"><span>${escapeHtml(t.saveWithGoogle)}</span></button>`
-                      : `<div class="user-chip" title="${escapeHtml(u.email || 'Notiva')}">
-                           <span class="user-avatar" style="background:${u.avatarBg || '#D4FF3F'};color:#0A0A0A">${avatarHtml}</span>
-                         </div>`
+                    ${state.activeView === 'schedule'
+                      ? `<button type="button" class="icon-sq-btn mobile-add-btn" id="btnAddScheduleDash" aria-label="${escapeHtml(t.addSchedule)}">${ic('plus', 17)}</button>`
+                      : `<button type="button" class="icon-sq-btn mobile-add-btn" id="btnAddHabitTop" aria-label="${escapeHtml(t.addHabit)}">${ic('plus', 17)}</button>`
                     }
-                    <button type="button" class="icon-sq-btn mobile-dots-btn ${mobileMenuOpen ? 'is-open' : ''}" data-toggle-mobile-menu aria-label="Menu" aria-expanded="${mobileMenuOpen}">
-                      ${THREE_DOTS_SVG}
-                    </button>
                   </div>
                 </div>
-
-                ${mobileMenuOpen ? `
-                  <div class="mobile-dash-drawer">
-                    <div class="mobile-menu-controls">
-                      ${renderThemeToggleButton(state, t)}
-                      <div class="pill-switch">
-                        <button class="pill-switch-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ</button>
-                        <button class="pill-switch-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU</button>
-                        <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
-                      </div>
-                    </div>
-                    <div class="mobile-menu-auth">
-                      <button type="button" class="btn btn-white btn-sm" id="btnOpenSettings">${ic('settings', 15)}<span>${escapeHtml(t.settings)}</span></button>
-                      ${isGuest
-                        ? `<button type="button" class="btn btn-white btn-sm" data-exit-demo>${escapeHtml(t.exitDemoBtn)}</button>`
-                        : (window.NOTIVA_OFFLINE_APP && u && u.provider === 'local')
-                          ? `<button type="button" class="btn btn-malina btn-sm" data-open-auth="login">${escapeHtml(t.saveWithGoogle)}</button>`
-                          : `<button type="button" class="btn btn-white btn-sm" id="btnLogout">${ic('logout', 15)}<span>${escapeHtml(t.signOut)}</span></button>`
-                      }
-                    </div>
-                  </div>
-                ` : ''}
               </div>
             </div>
           </div>
@@ -988,14 +997,15 @@
               </div>
               <div class="demo-banner-actions">
                 <button class="btn btn-white btn-sm" data-exit-demo>${escapeHtml(t.exitDemoBtn)}</button>
-                <button class="btn btn-malina btn-sm" data-open-auth>${escapeHtml(t.saveWithGoogle)}</button>
+                <button class="btn btn-malina btn-sm" data-open-auth="login">${escapeHtml(t.saveWithGoogle)}</button>
               </div>
             </div>
           ` : ''}
           ${innerViewHtml}
         </main>
 
-        <footer class="bottom-bar">
+        ${showMonthBar ? `
+        <footer class="bottom-bar desktop-month-bar">
           <div class="bottom-bar-inner">
             <div class="year-control">
               <button class="year-btn" id="btnPrevYear">&lt;</button>
@@ -1005,6 +1015,163 @@
             <div class="month-tabs" id="monthTabs">${monthTabsHtml}</div>
           </div>
         </footer>
+        ` : ''}
+
+        <!-- Mobile & Native App Icon-Only Bottom Navigation Bar (4 tabs, Profile at the end!) -->
+        <nav class="mobile-bottom-nav" aria-label="Bottom navigation">
+          <button type="button" class="mbn-btn ${state.activeView === 'dashboard' ? 'active' : ''}" data-go-view="dashboard" aria-label="${escapeHtml(t.navDashboard)}">
+            ${ic('grid', 22)}
+          </button>
+          <button type="button" class="mbn-btn ${state.activeView === 'schedule' ? 'active' : ''}" data-go-view="schedule" aria-label="${escapeHtml(t.navSchedule)}">
+            ${ic('calendar', 22)}
+          </button>
+          <button type="button" class="mbn-btn ${state.activeView === 'analytics' ? 'active' : ''}" data-go-view="analytics" aria-label="${escapeHtml(t.navAnalytics)}">
+            ${ic('chart', 22)}
+          </button>
+          <button type="button" class="mbn-btn mbn-profile-btn ${state.activeView === 'profile' ? 'active' : ''}" data-go-view="profile" aria-label="${escapeHtml(t.navProfile)}">
+            ${u.picture
+              ? `<span class="mbn-avatar"><img src="${escapeHtml(u.picture)}" alt="${escapeHtml(u.name)}" /></span>`
+              : ic('user', 22)}
+          </button>
+        </nav>
+      </div>
+    `;
+  }
+
+  function renderProfileView(state, t) {
+    const u = state.user;
+    const isGuest = u && u.provider === 'guest';
+    const pr = t.profile;
+    const currentPic = profileDraftPhoto !== null ? profileDraftPhoto : (u.picture || '');
+    const avatarHtml = currentPic
+      ? `<img src="${escapeHtml(currentPic)}" alt="${escapeHtml(u.name)}" />`
+      : `<span>${escapeHtml(u.initials || 'NV')}</span>`;
+
+    const profAlert = profileNotice.message
+      ? `<div class="auth-page-alert ${profileNotice.type === 'ok' ? 'is-ok' : 'is-error'}" role="alert">${escapeHtml(profileNotice.message)}</div>`
+      : '';
+    const pwAlert = profilePwNotice.message
+      ? `<div class="auth-page-alert ${profilePwNotice.type === 'ok' ? 'is-ok' : 'is-error'}" role="alert">${escapeHtml(profilePwNotice.message)}</div>`
+      : '';
+
+    return `
+      <div class="profile-page-wrap">
+        <div class="dash-subheader">
+          <div>
+            <h1 class="dash-title">${escapeHtml(pr.title)}</h1>
+            <p class="section-sub" style="margin:4px 0 0;text-align:left">${escapeHtml(pr.subtitle)}</p>
+          </div>
+        </div>
+
+        ${isGuest ? `
+          <section class="px-frame">
+            <div class="px-frame-in">
+              <div class="card-pad profile-guest-box">
+                <p>${escapeHtml(pr.guestNotice)}</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+                  <button type="button" class="btn btn-malina btn-sm" data-open-auth="login">${escapeHtml(pr.guestLoginCta)}</button>
+                  <button type="button" class="btn btn-white btn-sm" data-exit-demo>${escapeHtml(t.exitDemoBtn)}</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        ` : `
+          <div class="profile-grid-2">
+            <!-- Card 1: Photo + Display Name -->
+            <section class="px-frame">
+              <div class="px-frame-in">
+                <div class="card-pad">
+                  <div class="card-header" style="margin-bottom:14px">
+                    <span class="card-title">${ic('user', 18)}<span>${escapeHtml(pr.photoLabel)}</span></span>
+                  </div>
+                  ${profAlert}
+                  <form id="profileInfoForm" class="auth-page-form" novalidate>
+                    <div class="profile-avatar-row">
+                      <div class="profile-avatar-lg" style="background:${u.avatarBg || '#D4FF3F'};color:#0A0A0A">
+                        ${avatarHtml}
+                      </div>
+                      <div class="profile-avatar-actions">
+                        <label class="btn btn-white btn-sm file-btn">
+                          ${ic('camera', 15)}
+                          <span>${escapeHtml(pr.uploadPhoto)}</span>
+                          <input type="file" id="profilePhotoInput" accept="image/*" hidden />
+                        </label>
+                        ${currentPic ? `<button type="button" class="btn btn-white btn-sm" id="btnRemoveProfilePhoto">${escapeHtml(pr.removePhoto)}</button>` : ''}
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="profileNameInput">${escapeHtml(pr.nameLabel)}</label>
+                      <input type="text" id="profileNameInput" value="${escapeHtml(u.name || '')}" maxlength="80" required />
+                    </div>
+
+                    <div class="form-group">
+                      <label>${escapeHtml(pr.emailLabel)}</label>
+                      <input type="email" value="${escapeHtml(u.email || '')}" disabled class="input-readonly" />
+                    </div>
+
+                    <button type="submit" class="btn btn-malina btn-full" ${profileBusy ? 'disabled' : ''}>
+                      <span>${escapeHtml(pr.saveProfileBtn)}</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </section>
+
+            <!-- Card 2: Change Password -->
+            <section class="px-frame">
+              <div class="px-frame-in">
+                <div class="card-pad">
+                  <div class="card-header" style="margin-bottom:14px">
+                    <span class="card-title">${ic('lock', 18)}<span>${escapeHtml(pr.changePwTitle)}</span></span>
+                  </div>
+                  ${pwAlert}
+                  <form id="profilePasswordForm" class="auth-page-form" novalidate>
+                    ${renderPasswordField('profileCurPw', pr.curPwLabel, pr.curPwPlaceholder, 'current-password')}
+                    ${renderPasswordField('profileNewPw', pr.newPwLabel, pr.newPwPlaceholder, 'new-password')}
+                    ${renderPasswordField('profileConfirmPw', pr.confirmPwLabel, pr.confirmPwPlaceholder, 'new-password')}
+                    <div class="auth-pw-hint">${escapeHtml(t.authPages.passwordHint)}</div>
+                    <button type="submit" class="btn btn-laym btn-full" ${profileBusy ? 'disabled' : ''}>
+                      <span>${escapeHtml(pr.changePwBtn)}</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </section>
+          </div>
+        `}
+
+        <!-- Card 3: Theme, Language, Backup & Sign Out -->
+        <section class="px-frame">
+          <div class="px-frame-in">
+            <div class="card-pad">
+              <div class="card-header" style="margin-bottom:14px">
+                <span class="card-title">${ic('settings', 18)}<span>${escapeHtml(pr.prefsTitle)}</span></span>
+              </div>
+              <div class="profile-prefs-list">
+                <div class="profile-pref-row">
+                  <span>${escapeHtml(pr.themeLabel)}</span>
+                  ${renderThemeToggleButton(state, t)}
+                </div>
+                <div class="profile-pref-row">
+                  <span>${escapeHtml(pr.langLabel)}</span>
+                  <div class="pill-switch">
+                    <button class="pill-switch-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ</button>
+                    <button class="pill-switch-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU</button>
+                    <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
+                  </div>
+                </div>
+                <div class="profile-pref-actions">
+                  <button type="button" class="btn btn-white btn-sm" id="btnOpenSettings">${ic('download', 15)}<span>${escapeHtml(pr.backupBtn)}</span></button>
+                  ${isGuest
+                    ? `<button type="button" class="btn btn-white btn-sm" data-exit-demo>${escapeHtml(t.exitDemoBtn)}</button>`
+                    : `<button type="button" class="btn btn-white btn-sm profile-logout-btn" id="btnLogout">${ic('logout', 15)}<span>${escapeHtml(t.signOut)}</span></button>`
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     `;
   }
@@ -1238,135 +1405,132 @@
       </section>
     `;
 
-    return `
-      <!-- Clean Subheader -->
-      <div class="dash-subheader">
-        <h1 class="dash-title">${t.months[analytics.month]} ${analytics.year}</h1>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn btn-malina btn-sm" id="btnAddHabitTop">${ic('plus', 15)}<span>${t.addHabit.replace(/^\+\s*/, '')}</span></button>
-          <button class="btn btn-white btn-sm" id="btnAddScheduleDash">${ic('calendar', 15)}<span>${t.addSchedule.replace(/^\+\s*/, '')}</span></button>
+    const todayKey = window.Store.getTodayKey();
+    const sd = t.simpleDash;
+
+    // Build simple 7-day current week strip (Mon..Sun)
+    const todayDateObj = window.Store.parseDateKey(todayKey);
+    const wdSun0 = todayDateObj.getDay();
+    const diffMon = wdSun0 === 0 ? -6 : 1 - wdSun0;
+    const monDate = new Date(todayDateObj);
+    monDate.setDate(todayDateObj.getDate() + diffMon);
+
+    const weekStripHtml = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monDate);
+      d.setDate(monDate.getDate() + i);
+      const dk = window.Store.toDateKey(d.getFullYear(), d.getMonth(), d.getDate());
+      const isTod = dk === todayKey;
+      const tot = state.habits.length;
+      const dn = tot ? state.habits.filter((h) => window.Store.isHabitDone(h.id, dk)).length : 0;
+      const pct = tot ? Math.round((dn / tot) * 100) : 0;
+      return `
+        <div class="simple-wk-col ${isTod ? 'is-today' : ''} ${pct === 100 && tot > 0 ? 'is-full' : ''}">
+          <span class="simple-wk-pct">${pct}%</span>
+          <span class="simple-wk-track"><span class="simple-wk-fill" style="height:${Math.max(pct, tot ? 6 : 0)}%"></span></span>
+          <span class="simple-wk-day">${escapeHtml(t.weekdaysMonFirstShort[i])}</span>
         </div>
+      `;
+    }).join('');
+
+    const simpleChecklistHtml = analytics.habitStats.map((h) => {
+      const doneToday = window.Store.isHabitDone(h.id, todayKey);
+      return `
+        <div class="simple-habit-row ${doneToday ? 'is-done' : ''}">
+          <button type="button" class="simple-habit-check ${doneToday ? 'checked' : ''}" data-toggle-habit="${h.id}" data-date="${todayKey}" aria-label="${escapeHtml(h.name)}">
+            ${doneToday ? PIXEL_TICK_SVG : ''}
+          </button>
+          <div class="simple-habit-info" data-toggle-habit="${h.id}" data-date="${todayKey}">
+            <div class="simple-habit-title">
+              ${ic(h.emoji, 18)}
+              <span>${escapeHtml(h.name)}</span>
+            </div>
+            <div class="simple-habit-meta">
+              ${h.startTime ? `<span class="habit-time-chip">${escapeHtml(h.startTime)}${h.endTime && h.endTime !== h.startTime ? '–' + escapeHtml(h.endTime) : ''}</span>` : ''}
+              ${h.currentStreak > 0 ? `<span class="simple-streak-chip">${ic('flame', 13)}<span>${h.currentStreak}</span></span>` : ''}
+              <span class="simple-pct-chip">${h.pct}%</span>
+            </div>
+          </div>
+          <button type="button" class="mini-icon-btn" data-edit-habit="${h.id}" title="${t.editTooltip}">${ic('edit', 16)}</button>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <!-- Simple Mobile-First Header -->
+      <div class="dash-subheader simple-dash-head">
+        <div>
+          <h1 class="dash-title">${escapeHtml(sd.todayTitle)}</h1>
+          <div class="simple-date-sub">${todayDateObj.getDate()} ${escapeHtml(t.months[todayDateObj.getMonth()])} · ${escapeHtml(t.weekdaysFull[todayDateObj.getDay()])}</div>
+        </div>
+        <button class="btn btn-malina btn-sm desktop-only-btn" id="btnAddHabitTop">${ic('plus', 15)}<span>${t.addHabit.replace(/^\+\s*/, '')}</span></button>
       </div>
 
       ${isFirstTimeOnboarding ? onboardingWelcomeHtml : `
-      <!-- Sleek Orange Cat Companion & Daily XP Level Bar -->
-      <section class="px-frame">
-        <div class="px-frame-in">
-          <div class="dash-cat-bar">
-            <div class="dash-cat-left">
-              <button type="button" class="cat-btn-wrap" data-pet-cat title="Miyov!">
-                ${window.PixelIcons.renderCatMascot(56)}
-              </button>
-              <div>
-                <div class="dash-cat-tag">Notiva Cat</div>
-                <div class="dash-cat-speech">${escapeHtml(catDashTip)}</div>
+        <!-- Simple Today Progress + Orange Cat Companion -->
+        <section class="px-frame">
+          <div class="px-frame-in">
+            <div class="simple-hero-card">
+              <div class="simple-hero-top">
+                <button type="button" class="cat-btn-wrap" data-pet-cat title="Miyov!">
+                  ${window.PixelIcons.renderCatMascot(58)}
+                </button>
+                <div class="simple-hero-copy">
+                  <div class="simple-hero-stat">
+                    <span class="simple-big-pct">${todayPct}%</span>
+                    <span class="delta-badge badge-laym">${escapeHtml(sd.todayProgress(todayDone, todayTotal))}</span>
+                  </div>
+                  <div class="simple-hero-note">${escapeHtml(todayPct === 100 && todayTotal > 0 ? sd.allDoneCheer : catDashTip)}</div>
+                </div>
+              </div>
+              <div class="simple-progress-track">
+                <div class="simple-progress-fill" style="width:${todayPct}%"></div>
               </div>
             </div>
-            <div class="level-inline-pill">
-              <span>${escapeHtml(t.todayLevel)}: ${todayLevel}/10</span>
-              ${miniLevelBars}
+          </div>
+        </section>
+
+        <!-- Clean Today Checklist (1-tap friendly!) -->
+        <section class="px-frame">
+          <div class="px-frame-in">
+            <div class="card-pad simple-list-pad">
+              <div class="card-header" style="margin-bottom:10px">
+                <span class="card-title">${ic('check', 18)}<span>${escapeHtml(sd.todayTitle)}</span></span>
+                <button type="button" class="btn btn-laym btn-sm" id="btnAddHabitInline">${ic('plus', 14)}<span>${t.addHabit.replace(/^\+\s*/, '')}</span></button>
+              </div>
+              ${isEmptyHabits ? `
+                <div class="schedule-empty-box">
+                  <p>${escapeHtml(t.onboarding.emptyListHint)}</p>
+                  <button type="button" class="btn btn-malina btn-sm" data-open-habit-add>${ic('plus', 15)}<span>${escapeHtml(t.addHabit.replace(/^\+\s*/, ''))}</span></button>
+                </div>
+              ` : `
+                <div class="simple-checklist">${simpleChecklistHtml}</div>
+              `}
             </div>
           </div>
+        </section>
+
+        <!-- Simple 7-Day This Week Summary -->
+        <section class="px-frame">
+          <div class="px-frame-in">
+            <div class="card-pad">
+              <div class="card-header" style="margin-bottom:10px">
+                <span class="card-title">${ic('chart', 17)}<span>${escapeHtml(sd.weekTitle)}</span></span>
+                ${analytics.bestWeekday ? `<span class="delta-badge badge-laym">${escapeHtml(bestWdName)} · ${bestWdPct}%</span>` : ''}
+              </div>
+              <div class="simple-week-strip">${weekStripHtml}</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Optional Expandable 31-Day Full Matrix -->
+        <div class="simple-matrix-toggle-wrap">
+          <button type="button" class="btn btn-white btn-full" data-toggle-full-matrix>
+            <span>${escapeHtml(showFullMatrix ? sd.hideFullMatrix : sd.showFullMatrix)}</span>
+          </button>
         </div>
-      </section>
+
+        ${showFullMatrix ? onboardingWelcomeHtml : ''}
       `}
-
-      <!-- TOP 3 KPI CARDS -->
-      <section class="kpi-row-3">
-        <div class="px-frame"><div class="px-frame-in"><div class="kpi-inner kpi-accent-malina">
-          <div class="kpi-top">
-            <span class="kpi-label">${ic('check', 17)}<span>${t.kpiCompleted}</span></span>
-            <button class="icon-sq-btn" style="width:30px;height:30px" id="kpiJumpMatrix">${ic('arrowNe', 14)}</button>
-          </div>
-          <div class="kpi-bottom">
-            <span class="kpi-num">${analytics.totalDone}</span>
-            ${momentumBadge}
-          </div>
-        </div></div></div>
-
-        <div class="px-frame"><div class="px-frame-in"><div class="kpi-inner kpi-accent-laym">
-          <div class="kpi-top">
-            <span class="kpi-label">${ic('crown', 17)}<span>${t.kpiBestWeekday}</span></span>
-            <button class="icon-sq-btn" style="width:30px;height:30px" data-go-view="analytics">${ic('arrowNe', 14)}</button>
-          </div>
-          <div class="kpi-bottom">
-            <span class="kpi-word">${escapeHtml(bestWdName)}</span>
-            <span class="delta-badge badge-laym">${bestWdPct}%</span>
-          </div>
-        </div></div></div>
-
-        <div class="px-frame"><div class="px-frame-in"><div class="kpi-inner kpi-accent-osmon">
-          <div class="kpi-top">
-            <span class="kpi-label">${ic('clock', 17)}<span>${t.kpiTodayProgress}</span></span>
-            <button class="icon-sq-btn" style="width:30px;height:30px" data-go-view="schedule">${ic('arrowNe', 14)}</button>
-          </div>
-          <div class="kpi-bottom">
-            <span class="kpi-num">${todayText}</span>
-            <span class="delta-badge ${todayPct >= 60 ? 'badge-laym' : 'badge-malina'}">${todayPct}%</span>
-          </div>
-        </div></div></div>
-      </section>
-
-      ${isFirstTimeOnboarding ? '' : onboardingWelcomeHtml}
-
-      <!-- CHARTS BENTO (Line Trend + LED Comparison | Activity Heatmap) -->
-      <section class="bento-upper">
-        <div class="bento-mid-2">
-          <div class="px-frame"><div class="px-frame-in"><div class="card-pad">
-            <div class="card-header">
-              <span class="card-title">${ic('chart', 18)}<span>${t.chartDailyTrend}</span></span>
-              ${analytics.bestSingleDay ? `<span class="card-sub">${ic('star', 14)}<b>${analytics.bestSingleDay.day}-${t.monthsShort[analytics.month]} (${analytics.bestSingleDay.pct}%)</b></span>` : ''}
-            </div>
-            <div id="insightaLineContainer"></div>
-          </div></div></div>
-
-          <div class="px-frame"><div class="px-frame-in"><div class="card-pad">
-            <div class="card-header">
-              <span class="card-title">${ic('bolt', 18)}<span>${t.kpiBestWeekday} vs ${t.weakestWeekdayCard}</span></span>
-            </div>
-            ${window.Charts.renderLedComparison(bestWdPct, escapeHtml(bestWdName), weakWdPct, escapeHtml(weakWdName), ledNote)}
-          </div></div></div>
-        </div>
-
-        <div class="px-frame"><div class="px-frame-in"><div class="card-pad">
-          <div class="card-header" style="margin-bottom:8px">
-            <span class="card-title">${ic('grid', 17)}<span>${t.heatmapTitle.split('(')[0].trim()}</span></span>
-          </div>
-          ${window.Charts.renderHatchedHeatmap(analytics, t)}
-        </div></div></div>
-      </section>
-
-      <!-- LOWER 3 SUMMARY CARDS -->
-      <section class="bento-lower-3">
-        <div class="px-frame"><div class="px-frame-in bg-malina"><div class="insights-malina-inner">
-          <span class="insights-pill">${ic('bulb', 14)}<span>${t.smartInsightsTitle.split(' ')[0]}</span></span>
-          <div class="insights-headline">${malinaHeadline}</div>
-          <div class="purple-blocks-meter">${blocksHtml}</div>
-        </div></div></div>
-
-        <div class="px-frame"><div class="px-frame-in"><div class="card-pad">
-          <div class="card-header">
-            <span class="card-title">${ic('trophy', 18)}<span>${t.topHabitsTitle}</span></span>
-            <button class="icon-sq-btn" style="width:30px;height:30px" data-go-view="analytics">${ic('arrowNe', 14)}</button>
-          </div>
-          <div class="audience-body">
-            <div id="segmentedDonutContainer"></div>
-            <div class="audience-list">${audienceListHtml}</div>
-          </div>
-          <div class="ai-note-box">
-            <span class="ai-note-ic">${ic('flame', 14)}</span>
-            <span>${analytics.topStreakHabit ? escapeHtml(t.insightTopStreak(analytics.topStreakHabit.name, analytics.topStreakHabit.bestStreak)) : escapeHtml(t.insightNeedMoreData)}</span>
-          </div>
-        </div></div></div>
-
-        <div class="px-frame"><div class="px-frame-in"><div class="card-pad" style="height:100%;display:flex;flex-direction:column;justify-content:space-between">
-          <div class="card-header">
-            <span class="card-title">${ic('target', 18)}<span>${t.chartMonthlyCompletion}</span></span>
-            <button class="icon-sq-btn" style="width:30px;height:30px" data-go-view="analytics">${ic('arrowNe', 14)}</button>
-          </div>
-          <div id="semiArcGaugeContainer"></div>
-        </div></div></div>
-      </section>
     `;
   }
 
@@ -1752,7 +1916,9 @@
   function startNativeAppGoogleOAuth() {
     const t = getT();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      authNotice = { type: 'error', message: t.authOfflineNeedNet };
       showAuthError(t.authOfflineNeedNet);
+      render();
       return;
     }
     stopAppAuthPoll();
@@ -1760,7 +1926,9 @@
     const appCode = randomHex32();
     const authUrl = `${origin}/api/auth/google?app_code=${encodeURIComponent(appCode)}`;
 
+    authNotice = { type: 'warn', message: t.authWaitingBrowser };
     showAuthError(t.authWaitingBrowser);
+    render();
     openExternalBrowser(authUrl);
 
     let attempts = 0;
@@ -1812,6 +1980,7 @@
           if (meRes.ok) {
             const info = await meRes.json();
             if (info && info.authenticated && info.user) {
+              window.Store.updateUserProfile({ name: info.user.name, picture: info.user.picture || '' });
               const dataRes = await fetch(origin + '/api/user/data', {
                 headers: { 'Authorization': 'Bearer ' + tok },
                 cache: 'no-store'
@@ -1859,7 +2028,7 @@
       pendingPasswordSetupUser = null;
       if (info.authenticated && info.user && info.user.email) {
         const provider = info.user.provider || 'password';
-        const needsLogin = !curUser || curUser.email !== info.user.email || curUser.provider !== provider || !curUser.verified;
+        const needsLogin = !curUser || curUser.email !== info.user.email || curUser.provider !== provider || !curUser.verified || curUser.name !== info.user.name || (curUser.picture || '') !== (info.user.picture || '');
         if (needsLogin) {
           window.Store.loginWithGoogle({
             sub: info.user.sub,
@@ -1893,28 +2062,30 @@
   function openAuthModal(mode = 'login') {
     stopAppAuthPoll();
     showAuthError('');
-    if (window.NOTIVA_OFFLINE_APP) {
-      const demoBtn = document.getElementById('btnEnterGuestDemo');
-      const divider = demoBtn ? demoBtn.previousElementSibling : null;
-      if (demoBtn) demoBtn.classList.add('hidden');
-      if (divider && divider.classList.contains('auth-divider')) divider.classList.add('hidden');
-      openModal('authModal');
-      return;
-    }
     const curUser = window.Store.getState().user;
     if (curUser && curUser.provider === 'guest') {
       window.Store.logout();
+    }
+    if (window.NOTIVA_OFFLINE_APP) {
+      landingPage = mode === 'signup' ? 'signup' : 'login';
+      authNotice = { type: '', message: '' };
+      render();
+      window.scrollTo(0, 0);
+      return;
     }
     navigateLandingPage(mode === 'signup' ? 'signup' : 'login');
   }
 
   function renderAuthPage(state, t, mode) {
     const ap = t.authPages;
+    const isNative = Boolean(window.NOTIVA_OFFLINE_APP);
     const isSignup = mode === 'signup';
     const isSetPw = mode === 'set-password';
     const noticeHtml = authNotice.message
       ? `<div class="auth-page-alert ${authNotice.type === 'warn' ? 'is-warn' : 'is-error'}" role="alert">${escapeHtml(authNotice.message)}</div>`
       : '';
+    const googleHref = isNative ? '#' : '/api/auth/google';
+    const googleAttr = isNative ? 'data-native-google-auth' : '';
 
     let cardBodyHtml = '';
     if (isSetPw) {
@@ -1929,7 +2100,7 @@
         <p class="auth-page-sub">${escapeHtml(ap.setPwSub)}</p>
         ${pu ? `
           <div class="auth-google-profile-chip">
-            <span class="user-avatar" style="background:#C8102E">${avatarHtml}</span>
+            <span class="user-avatar" style="background:#D4FF3F;color:#0A0A0A">${avatarHtml}</span>
             <div class="auth-profile-meta">
               <div class="auth-profile-name">${escapeHtml(pu.name || '')}</div>
               <div class="auth-profile-email">${escapeHtml(pu.email || '')}</div>
@@ -1938,14 +2109,8 @@
         ` : ''}
         ${noticeHtml}
         <form id="authSetPasswordForm" class="auth-page-form" novalidate>
-          <div class="form-group">
-            <label for="authSetPwInput">${escapeHtml(ap.passwordLabel)}</label>
-            <input type="password" id="authSetPwInput" autocomplete="new-password" placeholder="${escapeHtml(ap.passwordPlaceholder)}" required />
-          </div>
-          <div class="form-group">
-            <label for="authSetPwConfirm">${escapeHtml(ap.confirmPasswordLabel)}</label>
-            <input type="password" id="authSetPwConfirm" autocomplete="new-password" placeholder="${escapeHtml(ap.confirmPasswordPlaceholder)}" required />
-          </div>
+          ${renderPasswordField('authSetPwInput', ap.passwordLabel, ap.passwordPlaceholder, 'new-password')}
+          ${renderPasswordField('authSetPwConfirm', ap.confirmPasswordLabel, ap.confirmPasswordPlaceholder, 'new-password')}
           <div class="auth-pw-hint">${escapeHtml(ap.passwordHint)}</div>
           <button type="submit" class="btn btn-malina btn-full" ${authBusy ? 'disabled' : ''}>
             <span>${escapeHtml(ap.btnSetPwSubmit)}</span>
@@ -1964,7 +2129,7 @@
         <h1 class="auth-page-title">${escapeHtml(ap.signupTitle)}</h1>
         <p class="auth-page-sub">${escapeHtml(ap.signupSub)}</p>
         ${noticeHtml}
-        <a href="/api/auth/google" class="btn btn-white btn-full real-google-btn auth-google-cta">
+        <a href="${googleHref}" ${googleAttr} class="btn btn-white btn-full real-google-btn auth-google-cta">
           <span class="google-icon-pill">${window.PixelIcons.renderGoogleIcon(18)}</span>
           <span>${escapeHtml(ap.btnGoogleSignup)}</span>
         </a>
@@ -1978,14 +2143,8 @@
             <label for="authSignupEmail">${escapeHtml(ap.emailLabel)}</label>
             <input type="email" id="authSignupEmail" autocomplete="email" placeholder="${escapeHtml(ap.emailPlaceholder)}" value="${escapeHtml(authPrefillEmail)}" required />
           </div>
-          <div class="form-group">
-            <label for="authSignupPassword">${escapeHtml(ap.passwordLabel)}</label>
-            <input type="password" id="authSignupPassword" autocomplete="new-password" placeholder="${escapeHtml(ap.passwordPlaceholder)}" required />
-          </div>
-          <div class="form-group">
-            <label for="authSignupConfirm">${escapeHtml(ap.confirmPasswordLabel)}</label>
-            <input type="password" id="authSignupConfirm" autocomplete="new-password" placeholder="${escapeHtml(ap.confirmPasswordPlaceholder)}" required />
-          </div>
+          ${renderPasswordField('authSignupPassword', ap.passwordLabel, ap.passwordPlaceholder, 'new-password')}
+          ${renderPasswordField('authSignupConfirm', ap.confirmPasswordLabel, ap.confirmPasswordPlaceholder, 'new-password')}
           <div class="auth-pw-hint">${escapeHtml(ap.passwordHint)}</div>
           <button type="submit" class="btn btn-laym btn-full" ${authBusy ? 'disabled' : ''}>
             <span>${escapeHtml(ap.btnSignupSubmit)}</span>
@@ -2009,22 +2168,19 @@
             <label for="authLoginEmail">${escapeHtml(ap.emailLabel)}</label>
             <input type="email" id="authLoginEmail" autocomplete="email" placeholder="${escapeHtml(ap.emailPlaceholder)}" value="${escapeHtml(authPrefillEmail)}" required />
           </div>
-          <div class="form-group">
-            <label for="authLoginPassword">${escapeHtml(ap.passwordLabel)}</label>
-            <input type="password" id="authLoginPassword" autocomplete="current-password" placeholder="${escapeHtml(ap.passwordPlaceholder)}" required />
-          </div>
+          ${renderPasswordField('authLoginPassword', ap.passwordLabel, ap.passwordPlaceholder, 'current-password')}
           <button type="submit" class="btn btn-malina btn-full" ${authBusy ? 'disabled' : ''}>
             <span>${escapeHtml(ap.btnLoginSubmit)}</span>
           </button>
         </form>
         <div class="auth-divider"><span>${escapeHtml(ap.orEmail)}</span></div>
-        <a href="/api/auth/google" class="btn btn-white btn-full real-google-btn auth-google-cta">
+        <a href="${googleHref}" ${googleAttr} class="btn btn-white btn-full real-google-btn auth-google-cta">
           <span class="google-icon-pill">${window.PixelIcons.renderGoogleIcon(18)}</span>
           <span>${escapeHtml(ap.btnGoogleLogin)}</span>
         </a>
         <div class="auth-page-footer-links">
           <button type="button" class="auth-text-link" data-landing-page="signup">${escapeHtml(ap.switchToSignup)}</button>
-          <button type="button" class="auth-text-link" data-enter-demo>${escapeHtml(t.heroCtaSecondary)}</button>
+          ${isNative ? '' : `<button type="button" class="auth-text-link" data-enter-demo>${escapeHtml(t.heroCtaSecondary)}</button>`}
         </div>
       `;
     }
@@ -2032,18 +2188,18 @@
     return `
       <div class="auth-page-shell">
         <div class="auth-page-topbar">
-          <div class="brand-lockup" data-landing-page="home">
+          <div class="brand-lockup" ${isNative ? '' : 'data-landing-page="home"'}>
             ${window.PixelIcons.renderBellLogo(36)}
             <span class="brand-wordmark" style="font-size:26px">Notiva</span>
           </div>
-          <div class="landing-nav-actions">
+          <div class="auth-topbar-controls">
             ${renderThemeToggleButton(state, t)}
             <div class="pill-switch" role="group" aria-label="Language">
               <button class="pill-switch-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ</button>
               <button class="pill-switch-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU</button>
               <button class="pill-switch-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
             </div>
-            <button type="button" class="btn btn-white btn-sm" data-landing-page="home">${escapeHtml(ap.backHome)}</button>
+            ${isNative ? '' : `<button type="button" class="btn btn-white btn-sm" data-landing-page="home">${escapeHtml(ap.backHome)}</button>`}
           </div>
         </div>
 
@@ -2075,6 +2231,9 @@
 
     const root = document.getElementById('appRoot');
     if (!state.user) {
+      if (window.NOTIVA_OFFLINE_APP && !['login', 'signup', 'set-password'].includes(landingPage)) {
+        landingPage = 'login';
+      }
       if (landingPage === 'login' || landingPage === 'signup' || landingPage === 'set-password') {
         const authTitles = {
           login: t.authPages.loginTab,
@@ -2111,38 +2270,13 @@
     if (Date.now() < catCelebrateUntil) triggerCatHappy(null);
 
     // Hydrate charts for active dashboard view
-    if (state.activeView === 'dashboard') {
-      const lineContainer = document.getElementById('insightaLineContainer');
-      if (lineContainer) {
-        window.Charts.renderInsightaLineChart(lineContainer, analytics, t, hoveredLineDay);
-        const onSelectDay = (e) => {
-          const hit = e.target.closest('[data-hover-day]');
-          if (!hit) return;
-          const dayNum = Number(hit.dataset.hoverDay);
-          if (dayNum !== hoveredLineDay) {
-            hoveredLineDay = dayNum;
-            window.Charts.renderInsightaLineChart(lineContainer, analytics, t, hoveredLineDay);
-          }
-        };
-        lineContainer.addEventListener('mouseover', onSelectDay);
-        lineContainer.addEventListener('click', onSelectDay);
-      }
-
-      const isDarkTheme = state.theme === 'dark';
-    const donutPalette = ['#D4FF3F', '#F5F5F5', '#A6D42B', '#769E1F', isDarkTheme ? '#3F4A24' : '#0A0A0A'];
-      const segs = analytics.topHabits.slice(0, 5).map((h, i) => ({
-        value: Math.max(1, h.done),
-        color: donutPalette[i % donutPalette.length]
-      }));
-      window.Charts.renderSegmentedDonut(document.getElementById('segmentedDonutContainer'), segs, analytics.totalDone, t.kpiCompleted);
-      window.Charts.renderSemiArcGauge(document.getElementById('semiArcGaugeContainer'), analytics.overallPct, t.avgScore);
-    } else if (state.activeView === 'schedule') {
+    if (state.activeView === 'schedule') {
       const selectedDateKey = state.selectedScheduleDate || window.Store.getTodayKey();
       const items = window.Store.getScheduleItemsForDate(selectedDateKey);
       const doneCnt = items.filter((it) => window.Store.isScheduleDone(it.id, selectedDateKey)).length;
       const pct = items.length ? Math.round((doneCnt / items.length) * 100) : 0;
       window.Charts.renderSemiArcGauge(document.getElementById('scheduleGaugeContainer'), pct, t.completedWord);
-    } else {
+    } else if (state.activeView === 'analytics') {
       window.Charts.renderWeekdayEffectivenessChart(document.getElementById('weekdayChartContainer'), analytics, t);
     }
   }
@@ -2391,11 +2525,51 @@
         return;
       }
 
+      // Toggle Password Visibility Eye Button
+      const eyeBtn = e.target.closest('[data-toggle-pw]');
+      if (eyeBtn) {
+        e.preventDefault();
+        const inp = document.getElementById(eyeBtn.dataset.togglePw);
+        if (inp) {
+          const showing = inp.type === 'text';
+          inp.type = showing ? 'password' : 'text';
+          eyeBtn.innerHTML = ic(showing ? 'eye' : 'eyeOff', 17);
+          eyeBtn.classList.toggle('is-showing', !showing);
+        }
+        return;
+      }
+
+      // Toggle Full 31-day Matrix on Simple Dashboard
+      if (e.target.closest('[data-toggle-full-matrix]')) {
+        showFullMatrix = !showFullMatrix;
+        render();
+        return;
+      }
+
+      // Native Android App Google OAuth Trigger from Dedicated Login/Signup Page
+      if (e.target.closest('[data-native-google-auth]')) {
+        e.preventDefault();
+        startNativeAppGoogleOAuth();
+        return;
+      }
+
+      // Remove Profile Photo
+      if (e.target.closest('#btnRemoveProfilePhoto')) {
+        e.preventDefault();
+        profileDraftPhoto = '';
+        render();
+        return;
+      }
+
       // Dashboard Navigation
       const goViewBtn = e.target.closest('[data-go-view]');
       if (goViewBtn) {
         hoveredLineDay = null;
+        profileNotice = { type: '', message: '' };
+        profilePwNotice = { type: '', message: '' };
+        profileDraftPhoto = null;
         window.Store.setView(goViewBtn.dataset.goView);
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
         return;
       }
 
@@ -2545,12 +2719,13 @@
 
     root.addEventListener('submit', async (e) => {
       const form = e.target;
-      if (!form || !['authLoginForm', 'authSignupForm', 'authSetPasswordForm'].includes(form.id)) return;
+      if (!form || !['authLoginForm', 'authSignupForm', 'authSetPasswordForm', 'profileInfoForm', 'profilePasswordForm'].includes(form.id)) return;
       e.preventDefault();
-      if (authBusy) return;
+      if (authBusy || profileBusy) return;
 
       const t = getT();
       const ap = t.authPages;
+      const pr = t.profile;
       const errLookup = (code) => ({
         account_exists: form.id === 'authSignupForm' ? ap.errAccountExistsReg : ap.errAccountExistsGoogle,
         invalid_credentials: ap.errInvalidCredentials,
@@ -2559,17 +2734,100 @@
         invalid_email: ap.errInvalidEmail,
         invalid_name: ap.errInvalidName,
         rate_limited: ap.errRateLimited,
-        password_not_set: ap.errPasswordNotSet
+        password_not_set: ap.errPasswordNotSet,
+        wrong_current_password: pr.errWrongCurPw,
+        invalid_image: pr.errImageInvalid,
+        image_too_large: pr.errImageInvalid
       }[code] || t.authFailedErr);
 
-      const finishAuthSuccess = async (userObj, toastMsg) => {
+      if (form.id === 'profileInfoForm') {
+        const name = (document.getElementById('profileNameInput')?.value || '').trim();
+        if (name.length < 2) {
+          profileNotice = { type: 'error', message: ap.errInvalidName };
+          render();
+          return;
+        }
+        profileBusy = true;
+        profileNotice = { type: '', message: '' };
+        render();
+        try {
+          const payload = { name };
+          if (profileDraftPhoto !== null) payload.picture = profileDraftPhoto;
+          const res = await apiFetch('/api/user/profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.user) {
+            profileDraftPhoto = null;
+            window.Store.updateUserProfile({ name: data.user.name, picture: data.user.picture });
+            profileNotice = { type: 'ok', message: pr.savedToast };
+            showToast(pr.savedToast, 'check');
+          } else {
+            profileNotice = { type: 'error', message: errLookup(data.error) };
+          }
+        } catch {
+          profileNotice = { type: 'error', message: t.authFailedErr };
+        }
+        profileBusy = false;
+        render();
+        return;
+      }
+
+      if (form.id === 'profilePasswordForm') {
+        const currentPassword = document.getElementById('profileCurPw')?.value || '';
+        const newPassword = document.getElementById('profileNewPw')?.value || '';
+        const confirmPassword = document.getElementById('profileConfirmPw')?.value || '';
+        if (!currentPassword) {
+          profilePwNotice = { type: 'error', message: pr.errWrongCurPw };
+          render();
+          return;
+        }
+        if (newPassword.length < 8 || !/[a-zA-Z\u0400-\u04FF]/.test(newPassword) || !/\d/.test(newPassword)) {
+          profilePwNotice = { type: 'error', message: ap.errWeakPassword };
+          render();
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          profilePwNotice = { type: 'error', message: ap.errPasswordMismatch };
+          render();
+          return;
+        }
+        profileBusy = true;
+        profilePwNotice = { type: '', message: '' };
+        render();
+        try {
+          const res = await apiFetch('/api/auth/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            if (data.token) window.Store.setAuthToken(data.token);
+            profilePwNotice = { type: 'ok', message: pr.pwChangedToast };
+            showToast(pr.pwChangedToast, 'check');
+          } else {
+            profilePwNotice = { type: 'error', message: errLookup(data.error) };
+          }
+        } catch {
+          profilePwNotice = { type: 'error', message: t.authFailedErr };
+        }
+        profileBusy = false;
+        render();
+        return;
+      }
+
+      const finishAuthSuccess = async (userObj, tokenStr, toastMsg) => {
         authNotice = { type: '', message: '' };
         pendingPasswordSetupUser = null;
         serverAuthState.authenticated = true;
         serverAuthState.needsPasswordSetup = false;
         serverAuthState.user = userObj;
         landingPage = 'home';
-        history.replaceState(null, '', '#/');
+        if (!window.NOTIVA_OFFLINE_APP) history.replaceState(null, '', '#/');
+        if (tokenStr) window.Store.setAuthToken(tokenStr);
         window.Store.loginWithGoogle({
           sub: userObj.sub,
           name: userObj.name,
@@ -2579,7 +2837,7 @@
           verified: true
         });
         try {
-          const dataRes = await fetch('/api/user/data', { credentials: 'same-origin', cache: 'no-store' });
+          const dataRes = await apiFetch('/api/user/data', { cache: 'no-store' });
           if (dataRes.ok) {
             const payload = await dataRes.json();
             if (payload && payload.hasData && payload.data) {
@@ -2603,16 +2861,15 @@
         authNotice = { type: '', message: '' };
         render();
         try {
-          const res = await fetch('/api/auth/login', {
+          const res = await apiFetch('/api/auth/login', {
             method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'NotivaApp' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password })
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.ok && data.user) {
             authBusy = false;
-            await finishAuthSuccess(data.user);
+            await finishAuthSuccess(data.user, data.token || '');
             return;
           }
           authNotice = { type: 'error', message: errLookup(data.error) };
@@ -2649,16 +2906,15 @@
         authNotice = { type: '', message: '' };
         render();
         try {
-          const res = await fetch('/api/auth/register', {
+          const res = await apiFetch('/api/auth/register', {
             method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'NotivaApp' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, email, password })
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.ok && data.user) {
             authBusy = false;
-            await finishAuthSuccess(data.user);
+            await finishAuthSuccess(data.user, data.token || '');
             return;
           }
           authNotice = { type: 'error', message: errLookup(data.error) };
@@ -2687,16 +2943,15 @@
         authNotice = { type: '', message: '' };
         render();
         try {
-          const res = await fetch('/api/auth/set-password', {
+          const res = await apiFetch('/api/auth/set-password', {
             method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'NotivaApp' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ password, confirmPassword })
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.ok && data.user) {
             authBusy = false;
-            await finishAuthSuccess(data.user, ap.passwordSetSuccessToast);
+            await finishAuthSuccess(data.user, data.token || '', ap.passwordSetSuccessToast);
             return;
           }
           authNotice = { type: 'error', message: errLookup(data.error) };
@@ -2711,6 +2966,31 @@
     root.addEventListener('change', (e) => {
       if (e.target && e.target.id === 'scheduleDatePicker' && e.target.value) {
         window.Store.setScheduleDate(e.target.value);
+        return;
+      }
+      if (e.target && e.target.id === 'profilePhotoInput' && e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const size = 160;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            profileDraftPhoto = canvas.toDataURL('image/jpeg', 0.82);
+            profileNotice = { type: '', message: '' };
+            render();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
       }
     });
     root.addEventListener('input', (e) => {
@@ -3016,6 +3296,7 @@
   window.addEventListener('hashchange', handleHistoryNavigation);
   document.addEventListener('DOMContentLoaded', () => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (window.NOTIVA_OFFLINE_APP) document.body.classList.add('is-native-app');
     if (window.location.hash === '#/demo') {
       history.replaceState(null, '', window.location.pathname + window.location.search + '#/');
     }

@@ -314,6 +314,34 @@ class NotivaDB:
             finally:
                 conn.close()
 
+    def find_user_by_id(self, user_id: int):
+        with self.lock:
+            conn = self._connect()
+            try:
+                row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+                return dict(row) if row else None
+            finally:
+                conn.close()
+
+    def update_user_profile(self, user_id: int, name=None, picture=None):
+        now = int(time.time())
+        with self.lock:
+            conn = self._connect()
+            try:
+                row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+                if not row:
+                    return None
+                next_name = row["name"] if name is None else name.strip()[:80]
+                next_pic = row["picture"] if picture is None else picture
+                conn.execute(
+                    "UPDATE users SET name = ?, picture = ?, updated_at = ? WHERE id = ?",
+                    (next_name, next_pic, now, user_id),
+                )
+                updated = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+                return dict(updated) if updated else None
+            finally:
+                conn.close()
+
     def set_user_password(self, user_id: int, password_hash: str):
         now = int(time.time())
         with self.lock:
@@ -502,8 +530,16 @@ def make_handler(db: NotivaDB):
             referer = self.headers.get("Referer", "").strip()
             expected_origin = self._resolve_origin(cfg).rstrip("/")
             public_origin = str(cfg.get("publicOrigin", "https://notiva.noty.uz")).rstrip("/")
-            allowed = {expected_origin, public_origin, "http://localhost:8765", "http://127.0.0.1:8765"}
+            allowed = {
+                expected_origin,
+                public_origin,
+                "http://localhost:8765",
+                "http://127.0.0.1:8765",
+                "https://appassets.androidplatform.net",
+            }
 
+            if origin == "null" and req_with == "NotivaApp":
+                return True
             if origin:
                 if origin not in allowed:
                     return False
@@ -556,12 +592,19 @@ def make_handler(db: NotivaDB):
             hdrs = list(extra) if extra else []
             req_origin = self.headers.get("Origin", "").strip().rstrip("/")
             public_origin = str(cfg.get("publicOrigin", "https://notiva.noty.uz")).rstrip("/")
-            allowed = {public_origin, "http://localhost:8765", "http://127.0.0.1:8765"}
+            allowed = {
+                public_origin,
+                "http://localhost:8765",
+                "http://127.0.0.1:8765",
+                "https://appassets.androidplatform.net",
+            }
             if req_origin in allowed:
                 hdrs.append(("Access-Control-Allow-Origin", req_origin))
                 hdrs.append(("Vary", "Origin"))
+            elif req_origin == "null":
+                hdrs.append(("Access-Control-Allow-Origin", "*"))
             hdrs.append(("Access-Control-Allow-Methods", "GET, POST, OPTIONS"))
-            hdrs.append(("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With"))
+            hdrs.append(("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With, X-Notiva-Client"))
             return hdrs
 
         def _send_bytes(
@@ -825,9 +868,12 @@ def make_handler(db: NotivaDB):
                 db.clear_auth_failures(f"reg:{email}")
 
                 print(f"[Password Register] {email}", flush=True)
+                resp_obj = {"ok": True, "user": db.public_user_dict(user_row)}
+                if self.headers.get("X-Notiva-Client", "").strip() == "mobile-app":
+                    resp_obj["token"] = sid
                 self._send_json(
                     201,
-                    {"ok": True, "user": db.public_user_dict(user_row)},
+                    resp_obj,
                     cors + [("Set-Cookie", self._make_sid_cookie(sid, is_https))],
                     is_https=is_https,
                 )
@@ -882,9 +928,12 @@ def make_handler(db: NotivaDB):
                 db.clear_auth_failures(f"login:{email}")
                 sid = db.create_session(user_row["id"], needs_password_setup=False, ip=ip)
                 print(f"[Password Login] {email}", flush=True)
+                resp_obj = {"ok": True, "user": db.public_user_dict(user_row)}
+                if self.headers.get("X-Notiva-Client", "").strip() == "mobile-app":
+                    resp_obj["token"] = sid
                 self._send_json(
                     200,
-                    {"ok": True, "user": db.public_user_dict(user_row)},
+                    resp_obj,
                     cors + [("Set-Cookie", self._make_sid_cookie(sid, is_https))],
                     is_https=is_https,
                 )
@@ -922,13 +971,122 @@ def make_handler(db: NotivaDB):
                 db.delete_session(old_token)
                 new_sid = db.create_session(sess["id"], needs_password_setup=False, ip=ip)
                 print(f"[Password Set] {updated_user['email']}", flush=True)
+                resp_obj = {"ok": True, "user": db.public_user_dict(updated_user)}
+                if self.headers.get("X-Notiva-Client", "").strip() == "mobile-app":
+                    resp_obj["token"] = new_sid
 
                 self._send_json(
                     200,
-                    {"ok": True, "user": db.public_user_dict(updated_user)},
+                    resp_obj,
                     cors + [("Set-Cookie", self._make_sid_cookie(new_sid, is_https))],
                     is_https=is_https,
                 )
+                return
+
+            # 4b. POST /api/auth/change-password — Change existing password securely (rotates sessions)
+            if lower_path == "/api/auth/change-password" and method == "POST":
+                if not self._is_csrf_safe(cfg):
+                    self._send_json(403, {"error": "csrf_blocked"}, cors, is_https=is_https)
+                    return
+
+                sess, _ = self._get_session_from_request()
+                if not sess or sess["needs_password_setup"] or not sess["has_password"]:
+                    self._send_json(401, {"error": "unauthorized"}, cors, is_https=is_https)
+                    return
+
+                retry = db.is_rate_limited([f"ip:{ip}", f"chpw:{sess['email']}"])
+                if retry > 0:
+                    self._send_json(
+                        429,
+                        {"error": "rate_limited", "retryAfter": retry},
+                        cors + [("Retry-After", str(retry))],
+                        is_https=is_https,
+                    )
+                    return
+
+                body, status = self._read_json_body()
+                if status != 200:
+                    self._send_json(status, {"error": "invalid_json"}, cors, is_https=is_https)
+                    return
+
+                cur_pw = str(body.get("currentPassword", ""))
+                new_pw = str(body.get("newPassword", ""))
+                confirm_pw = str(body.get("confirmPassword", ""))
+
+                user_row = db.find_user_by_id(sess["id"])
+                if not user_row or not user_row.get("password_hash") or not verify_password(cur_pw, user_row["password_hash"]):
+                    db.record_auth_failure([f"ip:{ip}", f"chpw:{sess['email']}"])
+                    self._send_json(401, {"error": "wrong_current_password"}, cors, is_https=is_https)
+                    return
+
+                pw_err = validate_password_strength(new_pw)
+                if pw_err:
+                    self._send_json(400, {"error": pw_err}, cors, is_https=is_https)
+                    return
+                if new_pw != confirm_pw:
+                    self._send_json(400, {"error": "password_mismatch"}, cors, is_https=is_https)
+                    return
+
+                db.clear_auth_failures(f"chpw:{sess['email']}")
+                updated_user = db.set_user_password(sess["id"], hash_password(new_pw))
+                db.delete_user_sessions(sess["id"])
+                new_sid = db.create_session(sess["id"], needs_password_setup=False, ip=ip)
+                print(f"[Password Changed] {updated_user['email']}", flush=True)
+
+                resp_obj = {"ok": True, "user": db.public_user_dict(updated_user)}
+                if self.headers.get("X-Notiva-Client", "").strip() == "mobile-app":
+                    resp_obj["token"] = new_sid
+                self._send_json(
+                    200,
+                    resp_obj,
+                    cors + [("Set-Cookie", self._make_sid_cookie(new_sid, is_https))],
+                    is_https=is_https,
+                )
+                return
+
+            # 4c. POST /api/user/profile — Update Display Name & Profile Photo (safe JPEG/PNG/WebP data URL)
+            if lower_path == "/api/user/profile" and method == "POST":
+                if not self._is_csrf_safe(cfg):
+                    self._send_json(403, {"error": "csrf_blocked"}, cors, is_https=is_https)
+                    return
+
+                sess, _ = self._get_session_from_request()
+                if not sess or sess["needs_password_setup"] or not sess["has_password"]:
+                    self._send_json(401, {"error": "unauthorized"}, cors, is_https=is_https)
+                    return
+
+                body, status = self._read_json_body()
+                if status != 200:
+                    self._send_json(status, {"error": "invalid_json"}, cors, is_https=is_https)
+                    return
+
+                name = None
+                if "name" in body:
+                    raw_name = str(body.get("name", "")).strip()
+                    if len(raw_name) < 2 or len(raw_name) > 80:
+                        self._send_json(400, {"error": "invalid_name"}, cors, is_https=is_https)
+                        return
+                    name = raw_name
+
+                picture = None
+                if "picture" in body:
+                    raw_pic = str(body.get("picture", "")).strip()
+                    if raw_pic == "":
+                        picture = ""
+                    elif raw_pic.startswith(("data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")):
+                        if len(raw_pic) > 220 * 1024:
+                            self._send_json(400, {"error": "image_too_large"}, cors, is_https=is_https)
+                            return
+                        picture = raw_pic
+                    elif raw_pic.startswith("https://") and len(raw_pic) <= 512:
+                        picture = raw_pic
+                    else:
+                        self._send_json(400, {"error": "invalid_image"}, cors, is_https=is_https)
+                        return
+
+                updated_user = db.update_user_profile(sess["id"], name=name, picture=picture)
+                print(f"[Profile Updated] {updated_user['email']}", flush=True)
+                self._send_json(200, {"ok": True, "user": db.public_user_dict(updated_user)}, cors, is_https=is_https)
                 return
 
             # 5. GET /api/auth/google — Start Google OAuth 2.0 Authorization Code Flow

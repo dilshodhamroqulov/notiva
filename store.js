@@ -279,9 +279,10 @@
             ? parsed.recentGoogleAccounts.filter((a) => a && a.email && !LEGACY_TEST_EMAILS.has(String(a.email).toLowerCase()) && a.verified === true)
             : [];
           const isGuestSaved = parsed.user && parsed.user.provider === 'guest';
+          const isLegacyLocal = parsed.user && parsed.user.provider === 'local';
           const isLegacyFake = parsed.user && parsed.user.email && LEGACY_TEST_EMAILS.has(String(parsed.user.email).toLowerCase());
-          const parsedUser = (!parsed.user || isGuestSaved || isLegacyFake)
-            ? (isOfflineApp ? createLocalOfflineUser() : null)
+          const parsedUser = (!parsed.user || isGuestSaved || isLegacyLocal || isLegacyFake)
+            ? null
             : parsed.user;
           const isManual = parsed.themeManual === true;
           const resolvedTheme = isManual
@@ -310,7 +311,7 @@
         ...empty,
         theme: getSystemTheme(),
         themeManual: false,
-        user: createLocalOfflineUser()
+        user: null
       };
       saveState(offlineState);
       return offlineState;
@@ -573,9 +574,27 @@
       notify();
     },
 
+    updateUserProfile(updates) {
+      if (!state.user) return;
+      if (updates.name !== undefined) {
+        const cleanName = String(updates.name || '').trim().slice(0, 80);
+        if (cleanName) {
+          state.user.name = cleanName;
+          const parts = cleanName.split(/\s+/).filter(Boolean);
+          state.user.initials = parts.length >= 2
+            ? (parts[0][0] + parts[1][0]).toUpperCase()
+            : cleanName.slice(0, 2).toUpperCase();
+        }
+      }
+      if (updates.picture !== undefined) {
+        state.user.picture = String(updates.picture || '');
+      }
+      notify();
+    },
+
     logout() {
       state.authToken = '';
-      state.user = window.NOTIVA_OFFLINE_APP ? createLocalOfflineUser() : null;
+      state.user = null;
       notify();
     },
 
